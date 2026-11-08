@@ -1,0 +1,21 @@
+# Dados e arquivos proprietários do jogo — nunca enviar ao GitHub
+Data.rsdk
+Data.rsdk.*
+*.dll
+*.exe
+*.so
+*.apk
+*.aab
+
+# Android / Gradle / NDK
+.gradle/
+**/build/
+local.properties
+.externalNativeBuild/
+.cxx/
+captures/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
