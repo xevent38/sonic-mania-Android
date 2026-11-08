@@ -66,8 +66,8 @@ jobs:
           ln -s "$RUNNER_TEMP/sonicmania/Sonic-Mania-Decompilation" android/app/jni/Game
           ln -s "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/ManiaTouchControls" android/app/jni/MTC
           ln -s "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/UltrawideMania" android/app/jni/UWM
-          ln -s "$RUNNER_TEMP/sonicmania/RSDKv5-GameAPI" RSDKv5-Example-Mods/ManiaTouchControls/GameAPI
-          ln -s "$RUNNER_TEMP/sonicmania/RSDKv5-GameAPI" RSDKv5-Example-Mods/UltrawideMania/GameAPI
+          ln -s "$RUNNER_TEMP/sonicmania/RSDKv5-GameAPI" "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/ManiaTouchControls/GameAPI"
+          ln -s "$RUNNER_TEMP/sonicmania/RSDKv5-GameAPI" "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/UltrawideMania/GameAPI"
 
       - name: Create temporary signing key
         working-directory: ${{ runner.temp }}/sonicmania/RSDKv5-Decompilation
