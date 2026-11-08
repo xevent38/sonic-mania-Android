@@ -26,11 +26,8 @@ jobs:
 
       - name: Install Android SDK and NDK
         uses: android-actions/setup-android@v3
-
-      - name: Install required Android packages
-        run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.2" "ndk;24.0.8215888"
+        with:
+          packages: "platform-tools platforms;android-33 build-tools;33.0.2 ndk;24.0.8215888"
 
       - name: Download engine, game source and touch-control mods
         shell: bash
