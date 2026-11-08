@@ -25,9 +25,12 @@ jobs:
           java-version: "17"
 
       - name: Install Android SDK and NDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: "platform-tools platforms;android-33 build-tools;33.0.2 ndk;24.0.8215888"
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.2" "ndk;24.0.8215888"
 
       - name: Download engine, game source and touch-control mods
         shell: bash
