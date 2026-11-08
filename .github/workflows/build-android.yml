@@ -89,6 +89,12 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Local Sonic Mania Android Build"
 
+      - name: Validate bundled touch-controls mod
+        run: |
+          set -euxo pipefail
+          test -f "$RUNNER_TEMP/sonicmania/RSDKv5-Decompilation/android/app/src/main/assets/ManiaTouchControls/mod.ini"
+          test -f "$RUNNER_TEMP/sonicmania/RSDKv5-Decompilation/android/app/src/main/assets/ManiaTouchControls/Data/Sprites/Global/TouchControls.bin"
+
       - name: Build APK
         working-directory: ${{ runner.temp }}/sonicmania/RSDKv5-Decompilation/android
         run: |
