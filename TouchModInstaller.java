@@ -27,11 +27,11 @@ public final class TouchModInstaller {
             copyAssetTree(context, "ManiaTouchControls", mod);
 
             File nativeDir = new File(context.getApplicationInfo().nativeLibraryDir);
-            File library = new File(nativeDir, "libManiaTouchControls.so");
+            File library = new File(nativeDir, "liblibManiaTouchControls.so");
             if (library.isFile()) {
-                DocumentFile old = mod.findFile("ManiaTouchControls.so");
+                DocumentFile old = mod.findFile("libManiaTouchControls.so");
                 if (old != null) old.delete();
-                DocumentFile target = mod.createFile("application/octet-stream", "ManiaTouchControls.so");
+                DocumentFile target = mod.createFile("application/octet-stream", "libManiaTouchControls.so");
                 if (target != null) {
                     try (InputStream in = new java.io.FileInputStream(library);
                          OutputStream out = context.getContentResolver().openOutputStream(target.getUri(), "w")) {
