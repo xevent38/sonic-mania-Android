@@ -87,8 +87,8 @@ jobs:
               -DMOD_INCLUDE_EDITOR=OFF
             cmake --build "$RUNNER_TEMP/mtc-$ABI" --parallel 2
             test -f "$RUNNER_TEMP/mtc-$ABI/libManiaTouchControls.so"
-            mkdir -p "$PROJECT/jniLibs/$ABI"
-            cp "$RUNNER_TEMP/mtc-$ABI/libManiaTouchControls.so" "$PROJECT/jniLibs/$ABI/"
+            # The Android app CMake build also builds this target. Do not copy
+            # the same shared library into jniLibs, or Gradle merges it twice.
           done
 
       - name: Package and install Mania Touch Controls mod
