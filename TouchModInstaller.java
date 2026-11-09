@@ -21,7 +21,7 @@ public final class TouchModInstaller {
             DocumentFile root = DocumentFile.fromTreeUri(context, treeUri);
             if (root == null) return;
 
-            DocumentFile mods = childDirectory(root, "Mods");
+            DocumentFile mods = childDirectory(root, "mods");
             DocumentFile mod = childDirectory(mods, "ManiaTouchControls");
 
             copyAssetTree(context, "ManiaTouchControls", mod);
@@ -41,13 +41,7 @@ public final class TouchModInstaller {
             } else {
                 Log.w(TAG, "Touch-controls native library was not packaged; mod data was copied only.");
             }
-            DocumentFile activeMods = mods.findFile("active_mods.txt");
-            if (activeMods == null) activeMods = mods.createFile("text/plain", "active_mods.txt");
-            if (activeMods != null) {
-                try (OutputStream out = context.getContentResolver().openOutputStream(activeMods.getUri(), "wt")) {
-                    if (out != null) out.write("ManiaTouchControls\\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                }
-            }
+            enableMod(context, mods, "ManiaTouchControls");
             Log.i(TAG, "Touch-controls mod files copied to the selected game folder.");
         } catch (Exception e) {
             Log.e(TAG, "Could not install touch-controls mod", e);
