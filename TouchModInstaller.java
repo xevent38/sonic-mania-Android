@@ -48,6 +48,51 @@ public final class TouchModInstaller {
         }
     }
 
+    private static void enableMod(Context context, DocumentFile mods, String modName) throws Exception {
+        DocumentFile config = mods.findFile("modconfig.ini");
+        String current = "";
+        if (config != null) {
+            try (InputStream in = context.getContentResolver().openInputStream(config.getUri())) {
+                if (in != null) {
+                    java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                    byte[] buffer = new byte[4096];
+                    int count;
+                    while ((count = in.read(buffer)) != -1) bytes.write(buffer, 0, count);
+                    current = bytes.toString("UTF-8");
+                }
+            }
+        }
+        String[] lines = current.split("\\r?\\n");
+        StringBuilder updated = new StringBuilder();
+        boolean inMods = false, hasSection = false, hasEntry = false;
+        for (String line : lines) {
+            String trimmed = line.trim();
+            if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+                if (inMods && !hasEntry) {
+                    updated.append(modName).append("=y\\n");
+                    hasEntry = true;
+                }
+                inMods = trimmed.equalsIgnoreCase("[mods]");
+                if (inMods) hasSection = true;
+            }
+            if (inMods && trimmed.toLowerCase(java.util.Locale.ROOT).startsWith(modName.toLowerCase(java.util.Locale.ROOT) + "=")) {
+                updated.append(modName).append("=y");
+                hasEntry = true;
+            } else {
+                updated.append(line);
+            }
+            updated.append('\\n');
+        }
+        if (!hasSection) updated.append("[mods]\\n");
+        if (!hasEntry) updated.append(modName).append("=y\\n");
+        if (config == null) config = mods.createFile("text/plain", "modconfig.ini");
+        if (config != null) {
+            try (OutputStream out = context.getContentResolver().openOutputStream(config.getUri(), "wt")) {
+                if (out != null) out.write(updated.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+        }
+    }
+
     private static DocumentFile childDirectory(DocumentFile parent, String name) {
         DocumentFile child = parent.findFile(name);
         if (child == null || !child.isDirectory()) {
