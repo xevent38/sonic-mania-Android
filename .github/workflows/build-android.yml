@@ -73,6 +73,9 @@ jobs:
           ln -s "$RUNNER_TEMP/sonicmania/RSDKv5-GameAPI" "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/ManiaTouchControls/GameAPI"
           ln -s "$RUNNER_TEMP/sonicmania/RSDKv5-GameAPI" "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/UltrawideMania/GameAPI"
 
+      - name: Add Xbox-style touch button mappings
+        run: python3 scripts/patch_touch_mod.py "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods"
+
       - name: Compile Mania Touch Controls native mod for Android
         shell: bash
         env:
