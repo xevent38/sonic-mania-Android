@@ -62,14 +62,14 @@ public final class TouchModInstaller {
                 }
             }
         }
-        String[] lines = current.split("\\r?\\n");
+        String[] lines = current.split("\\r?\n");
         StringBuilder updated = new StringBuilder();
         boolean inMods = false, hasSection = false, hasEntry = false;
         for (String line : lines) {
             String trimmed = line.trim();
             if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
                 if (inMods && !hasEntry) {
-                    updated.append(modName).append("=y\\n");
+                    updated.append(modName).append("=y\n");
                     hasEntry = true;
                 }
                 inMods = trimmed.equalsIgnoreCase("[mods]");
@@ -81,10 +81,10 @@ public final class TouchModInstaller {
             } else {
                 updated.append(line);
             }
-            updated.append('\\n');
+            updated.append('\n');
         }
-        if (!hasSection) updated.append("[mods]\\n");
-        if (!hasEntry) updated.append(modName).append("=y\\n");
+        if (!hasSection) updated.append("[mods]\n");
+        if (!hasEntry) updated.append(modName).append("=y\n");
         if (config == null) config = mods.createFile("text/plain", "modconfig.ini");
         if (config != null) {
             try (OutputStream out = context.getContentResolver().openOutputStream(config.getUri(), "wt")) {
