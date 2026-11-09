@@ -75,7 +75,9 @@ public final class VirtualControlsView extends View {
 
     private void begin(MotionEvent e, int index) {
         int pointer = e.getPointerId(index);
-        int nativeId = 10000 + pointer;
+        // RSDK nativeOnTouch rejects finger IDs greater than 0x10.
+        // Android pointer IDs are already small valid IDs (normally 0..9).
+        int nativeId = pointer;
         nativeIds.put(pointer, nativeId);
         send(nativeId, MotionEvent.ACTION_DOWN, e.getX(index), e.getY(index));
     }
