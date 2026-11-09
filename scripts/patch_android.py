@@ -9,14 +9,30 @@ repo = Path(__file__).resolve().parents[1]
 android_project = Path(sys.argv[1]).resolve()
 java_dir = android_project / "android/app/src/main/java/org/rems/rsdkv5"
 java_dir.mkdir(parents=True, exist_ok=True)
-(java_dir / "VirtualControlsView.java").write_text((repo / "VirtualControlsView.java").read_text())
+
+# The overlay forwards touch events to RSDK; the bundled mod converts those
+# native touches into Sonic Mania controller inputs.
+for name in ("VirtualControlsView.java", "TouchModInstaller.java"):
+    (java_dir / name).write_text((repo / name).read_text())
 
 rsdk = java_dir / "RSDK.java"
 source = rsdk.read_text()
-needle = "        frameLayout.addView(loadingIcon);"
-replacement = needle + "\n        frameLayout.addView(new VirtualControlsView(this));"
+
+# Install and enable the touch mod in the selected game data folder. This also
+# copies the compiled libManiaTouchControls.so from the APK's native library dir.
+install_needle = "        pathString = DocumentFile.fromTreeUri(getApplicationContext(), basePath).getUri().getEncodedPath()"
+install_call = "        TouchModInstaller.install(this, basePath);\n\n" + install_needle
+if "TouchModInstaller.install(this, basePath);" not in source:
+    if source.count(install_needle) != 1:
+        raise SystemExit("Could not safely locate RSDK basePath initialization")
+    source = source.replace(install_needle, install_call, 1)
+
+# Put the touch overlay above the game's SurfaceView and loading indicator.
+view_needle = "        frameLayout.addView(loadingIcon);"
+view_call = view_needle + "\n        frameLayout.addView(new VirtualControlsView(this), new FrameLayout.LayoutParams(\n                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));"
 if "new VirtualControlsView(this)" not in source:
-    if source.count(needle) != 1:
+    if source.count(view_needle) != 1:
         raise SystemExit("Could not safely locate RSDK.onCreateSurfaceView insertion point")
-    source = source.replace(needle, replacement, 1)
+    source = source.replace(view_needle, view_call, 1)
+
 rsdk.write_text(source)
