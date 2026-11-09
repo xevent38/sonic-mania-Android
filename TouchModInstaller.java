@@ -41,9 +41,8 @@ public final class TouchModInstaller {
             } else {
                 Log.w(TAG, "Touch-controls native library was not packaged; mod data was copied only.");
             }
-            DocumentFile activeMods = root.findFile("mods/active_mods.txt");
-            if (activeMods == null) activeMods = root.findFile("active_mods.txt");
-            if (activeMods == null) activeMods = root.createFile("text/plain", "active_mods.txt");
+            DocumentFile activeMods = mods.findFile("active_mods.txt");
+            if (activeMods == null) activeMods = mods.createFile("text/plain", "active_mods.txt");
             if (activeMods != null) {
                 try (OutputStream out = context.getContentResolver().openOutputStream(activeMods.getUri(), "wt")) {
                     if (out != null) out.write("ManiaTouchControls\\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
