@@ -6,8 +6,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/build-android.yml"
-      - "TouchModInstaller.java"
       - "scripts/patch_android.py"
+      - "TouchModInstaller.java"
       - "VirtualControlsView.java"
       - "TouchModInstaller.java"
 
