@@ -27,7 +27,7 @@ public final class TouchModInstaller {
             copyAssetTree(context, "ManiaTouchControls", mod);
 
             File nativeDir = new File(context.getApplicationInfo().nativeLibraryDir);
-            File library = new File(nativeDir, "liblibManiaTouchControls.so");
+            File library = new File(nativeDir, "libManiaTouchControls.so");
             if (library.isFile()) {
                 DocumentFile old = mod.findFile("libManiaTouchControls.so");
                 if (old != null) old.delete();
@@ -40,6 +40,14 @@ public final class TouchModInstaller {
                 }
             } else {
                 Log.w(TAG, "Touch-controls native library was not packaged; mod data was copied only.");
+            }
+            DocumentFile activeMods = root.findFile("mods/active_mods.txt");
+            if (activeMods == null) activeMods = root.findFile("active_mods.txt");
+            if (activeMods == null) activeMods = root.createFile("text/plain", "active_mods.txt");
+            if (activeMods != null) {
+                try (OutputStream out = context.getContentResolver().openOutputStream(activeMods.getUri(), "wt")) {
+                    if (out != null) out.write("ManiaTouchControls\\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
             }
             Log.i(TAG, "Touch-controls mod files copied to the selected game folder.");
         } catch (Exception e) {
