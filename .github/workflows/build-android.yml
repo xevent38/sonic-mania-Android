@@ -7,7 +7,7 @@ on:
     paths:
       - ".github/workflows/build-android.yml"
       - "TouchModInstaller.java"
-      - "scripts/patch_android.py"
+      - "scripts/patch_android.py"\n      - "VirtualControlsView.java"\n      - "TouchModInstaller.java"
 
 permissions:
   contents: write
