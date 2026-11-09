@@ -5,7 +5,9 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/build-android.yml"\n      - "TouchModInstaller.java"\n      - "scripts/patch_android.py"
+      - ".github/workflows/build-android.yml"
+      - "TouchModInstaller.java"
+      - "scripts/patch_android.py"
 
 permissions:
   contents: write
