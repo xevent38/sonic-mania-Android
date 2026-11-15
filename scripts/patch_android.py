@@ -50,7 +50,7 @@ native_cpp = android_project / "dependencies/android/androidHelpers.cpp"
 cpp = native_cpp.read_text()
 if "nativeOnVirtualKey, RSDK" not in cpp:
     needle = "JNIEXPORT jbyteArray JNICALL jnifunc(nativeLoadFile, RSDK, jstring file)"
-    bridge = """JNIEXPORT void JNICALL jnifunc(nativeOnVirtualKey, RSDK, jint keyCode, jboolean down)
+    bridge = """extern "C" JNIEXPORT void JNICALL jnifunc(nativeOnVirtualKey, RSDK, jint keyCode, jboolean down)
 {
     if (down)
         SKU::UpdateKeyState(keyCode);
@@ -63,4 +63,16 @@ if "nativeOnVirtualKey, RSDK" not in cpp:
         raise SystemExit("Could not safely locate nativeLoadFile JNI insertion point")
     cpp = cpp.replace(needle, bridge + needle, 1)
     native_cpp.write_text(cpp)
+
+# Declare the JNI symbol with C linkage, matching the existing nativeOnTouch API.
+native_header = android_project / "dependencies/android/androidHelpers.hpp"
+header = native_header.read_text()
+header_decl = 'extern "C" JNIEXPORT void JNICALL jnifunc(nativeOnVirtualKey, RSDK, jint keyCode, jboolean down);'
+if "nativeOnVirtualKey" not in header:
+    touch_header = 'extern "C" JNIEXPORT void JNICALL jnifunc(nativeOnTouch, RSDK, jint finger, jint action, jfloat x, jfloat y);'
+    if header.count(touch_header) != 1:
+        raise SystemExit("Could not safely locate nativeOnTouch declaration in androidHelpers.hpp")
+    header = header.replace(touch_header, touch_header + "\\n" + header_decl, 1)
+    native_header.write_text(header)
+
 rsdk.write_text(source)
