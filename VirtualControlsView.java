@@ -1,4 +1,5 @@
 package org.rems.rsdkv5;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -8,20 +9,109 @@ import android.view.View;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Xbox-style touch controller. */
+/** Xbox-style touch pad that sends real virtual keyboard events to RSDK. */
 public final class VirtualControlsView extends View {
- private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
- private final Map<Integer,Integer> ids=new HashMap<>();
- private final Map<Integer,float[]> positions=new HashMap<>();
- public VirtualControlsView(Context c){super(c);setClickable(true);setFocusable(false);setLayerType(View.LAYER_TYPE_SOFTWARE,null);p.setTypeface(Typeface.create(Typeface.DEFAULT,Typeface.BOLD));}
- private float u(){return Math.min(getWidth(),getHeight())/10.5f;}
- private void button(Canvas c,float x,float y,float r,String s,int color){p.setColor(0x77505050);c.drawCircle(x,y,r*1.12f,p);p.setColor(color);c.drawCircle(x,y,r*.91f,p);p.setColor(0xff202020);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(r*.82f);c.drawText(s,x,y+r*.28f,p);}
- private void shoulder(Canvas c,float x,float y,float width,String s){p.setColor(0x77505050);c.drawRoundRect(x-width/2,y-u()*.42f,x+width/2,y+u()*.42f,u()*.25f,u()*.25f,p);p.setColor(0xbbeeeeee);c.drawRoundRect(x-width/2+3,y-u()*.42f+3,x+width/2-3,y+u()*.42f-3,u()*.2f,u()*.2f,p);p.setColor(0xff202020);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(u()*.48f);c.drawText(s,x,y+u()*.17f,p);}
- @Override protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight(),r=u()*.83f,dx=w*.14f,dy=h*.77f;
-  p.setColor(0x77505050);c.drawCircle(dx,dy,r*2.05f,p);p.setColor(0xbbeeeeee);c.drawRoundRect(dx-r*.38f,dy-r*1.85f,dx+r*.38f,dy+r*1.85f,r*.16f,r*.16f,p);c.drawRoundRect(dx-r*1.85f,dy-r*.38f,dx+r*1.85f,dy+r*.38f,r*.16f,r*.16f,p);p.setColor(0xccffffff);c.drawCircle(dx,dy,r*.38f,p);
-  button(c,w*.84f,h*.66f,r,"Y",0xbbf5d86a);button(c,w*.74f,h*.79f,r,"X",0xbb6aa7ee);button(c,w*.94f,h*.79f,r,"B",0xbbdf7777);button(c,w*.84f,h*.91f,r,"A",0xbb79c98a);shoulder(c,w*.70f,h*.56f,w*.19f,"LB");shoulder(c,w*.96f,h*.56f,w*.19f,"RB");shoulder(c,w*.84f,h*.98f,w*.24f,"START");}
- private void send(int id,int a,float x,float y){if(getWidth()<=0||getHeight()<=0)return;RSDK.nativeOnTouch(id,a,Math.max(0f,Math.min(1f,x/getWidth())),Math.max(0f,Math.min(1f,y/getHeight())));positions.put(id,new float[]{x,y});}
- private void begin(MotionEvent e,int i){int id=e.getPointerId(i);ids.put(id,id);send(id,MotionEvent.ACTION_DOWN,e.getX(i),e.getY(i));}
- private void end(MotionEvent e,int i){int id=e.getPointerId(i);Integer n=ids.remove(id);if(n!=null){send(n,MotionEvent.ACTION_UP,e.getX(i),e.getY(i));positions.remove(n);}}
- @Override public boolean onTouchEvent(MotionEvent e){int a=e.getActionMasked(),i=e.getActionIndex();if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_POINTER_DOWN){begin(e,i);return true;}if(a==MotionEvent.ACTION_MOVE){for(int k=0;k<e.getPointerCount();k++){Integer id=ids.get(e.getPointerId(k));if(id!=null)send(id,MotionEvent.ACTION_MOVE,e.getX(k),e.getY(k));}return true;}if(a==MotionEvent.ACTION_UP||a==MotionEvent.ACTION_POINTER_UP){end(e,i);return true;}if(a==MotionEvent.ACTION_CANCEL){for(Map.Entry<Integer,Integer> en:new HashMap<>(ids).entrySet()){float[] q=positions.get(en.getValue());if(q!=null)send(en.getValue(),MotionEvent.ACTION_UP,q[0],q[1]);}ids.clear();positions.clear();return true;}return true;}
+    private static final int UP=0x26, DOWN=0x28, LEFT=0x25, RIGHT=0x27;
+    private static final int ENTER=0x0D, A=0x41, S=0x53, Q=0x51, H=0x48, C=0x43, Z=0x5A;
+    private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Map<Integer,Integer> pointerKeys=new HashMap<>();
+    private final Map<Integer,Integer> keyCounts=new HashMap<>();
+
+    public VirtualControlsView(Context context) {
+        super(context);
+        setClickable(true);
+        setFocusable(false);
+        setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+        paint.setTypeface(Typeface.create(Typeface.DEFAULT,Typeface.BOLD));
+    }
+
+    private float u(){return Math.min(getWidth(),getHeight());}
+    private void circle(Canvas c,float x,float y,float r,String label,int color){
+        paint.setColor(0x99505050); c.drawCircle(x,y,r*1.13f,paint);
+        paint.setColor(color); c.drawCircle(x,y,r*.94f,paint);
+        paint.setColor(0xff202020); paint.setTextAlign(Paint.Align.CENTER);
+        paint.setTextSize(r*.85f); c.drawText(label,x,y+r*.29f,paint);
+    }
+    private void pill(Canvas c,float x,float y,float w,float h,String label){
+        paint.setColor(0x99505050); c.drawRoundRect(x-w/2,y-h/2,x+w/2,y+h/2,h/2,h/2,paint);
+        paint.setColor(0xddeeeeee); c.drawRoundRect(x-w/2+3,y-h/2+3,x+w/2-3,y+h/2-3,h/2,h/2,paint);
+        paint.setColor(0xff202020); paint.setTextAlign(Paint.Align.CENTER);
+        paint.setTextSize(h*.48f); c.drawText(label,x,y+h*.17f,paint);
+    }
+    @Override protected void onDraw(Canvas c){
+        super.onDraw(c);
+        float w=getWidth(),h=getHeight(),r=u()*.075f,dx=w*.14f,dy=h*.77f;
+        paint.setColor(0x77505050); c.drawCircle(dx,dy,r*2.15f,paint);
+        paint.setColor(0xbbeeeeee);
+        c.drawRoundRect(dx-r*.40f,dy-r*1.9f,dx+r*.40f,dy+r*1.9f,r*.16f,r*.16f,paint);
+        c.drawRoundRect(dx-r*1.9f,dy-r*.40f,dx+r*1.9f,dy+r*.40f,r*.16f,r*.16f,paint);
+        paint.setColor(0xccffffff); c.drawCircle(dx,dy,r*.38f,paint);
+
+        // Xbox ABXY diamond
+        circle(c,w*.84f,h*.60f,r,"Y",0xbbf5d86a);
+        circle(c,w*.74f,h*.75f,r,"X",0xbb6aa7ee);
+        circle(c,w*.94f,h*.75f,r,"B",0xbbdf7777);
+        circle(c,w*.84f,h*.90f,r,"A",0xbb79c98a);
+        pill(c,w*.70f,h*.48f,w*.18f,h*.075f,"LB");
+        pill(c,w*.96f,h*.48f,w*.18f,h*.075f,"RB");
+        pill(c,w*.84f,h*.985f,w*.24f,h*.035f,"START");
+    }
+
+    private void pressKey(int key){
+        int count=keyCounts.containsKey(key)?keyCounts.get(key):0;
+        keyCounts.put(key,count+1);
+        if(count==0) RSDK.nativeOnVirtualKey(key,true);
+    }
+    private void releaseKey(int key){
+        Integer count=keyCounts.get(key);
+        if(count==null)return;
+        if(count<=1){keyCounts.remove(key);RSDK.nativeOnVirtualKey(key,false);}
+        else keyCounts.put(key,count-1);
+    }
+    private void setPointerKey(int pointer,int key){
+        Integer old=pointerKeys.get(pointer);
+        if(old!=null&&old==key)return;
+        if(old!=null)releaseKey(old);
+        if(key==0)pointerKeys.remove(pointer);
+        else {pointerKeys.put(pointer,key);pressKey(key);}
+    }
+    private int hit(float x,float y){
+        float w=getWidth(),h=getHeight();
+        if(w<=0||h<=0)return 0;
+        float dx=x/w-.14f,dy=y/h-.77f;
+        if((dx*dx)/(.105f*.105f)+(dy*dy)/(.205f*.205f)<=1.0f){
+            if(Math.abs(dx)>.018f && Math.abs(dx)>Math.abs(dy)*.55f)return dx<0?LEFT:RIGHT;
+            if(Math.abs(dy)>.025f)return dy<0?UP:DOWN;
+            return 0;
+        }
+        if(in(x/w,y/h,.84f,.60f,.052f,.105f))return H; // Y / Aux
+        if(in(x/w,y/h,.74f,.75f,.052f,.105f))return Q; // X / Delete
+        if(in(x/w,y/h,.94f,.75f,.052f,.105f))return S; // B / Back
+        if(in(x/w,y/h,.84f,.90f,.052f,.095f))return A; // A / Jump
+        if(in(x/w,y/h,.70f,.48f,.095f,.055f))return C; // LB extra
+        if(in(x/w,y/h,.96f,.48f,.095f,.055f))return Z; // RB extra
+        if(in(x/w,y/h,.84f,.985f,.125f,.035f))return ENTER;
+        return 0;
+    }
+    private boolean in(float x,float y,float cx,float cy,float rx,float ry){
+        float dx=(x-cx)/rx,dy=(y-cy)/ry;return dx*dx+dy*dy<=1.0f;
+    }
+    @Override public boolean onTouchEvent(MotionEvent e){
+        int action=e.getActionMasked(),index=e.getActionIndex();
+        if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
+            int id=e.getPointerId(index);setPointerKey(id,hit(e.getX(index),e.getY(index)));return true;
+        }
+        if(action==MotionEvent.ACTION_MOVE){
+            for(int i=0;i<e.getPointerCount();i++)setPointerKey(e.getPointerId(i),hit(e.getX(i),e.getY(i)));
+            return true;
+        }
+        if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
+            setPointerKey(e.getPointerId(index),0);return true;
+        }
+        if(action==MotionEvent.ACTION_CANCEL){
+            for(Integer id:new HashMap<>(pointerKeys).keySet())setPointerKey(id,0);
+            return true;
+        }
+        return true;
+    }
 }
