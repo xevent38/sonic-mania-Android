@@ -72,7 +72,7 @@ if "nativeOnVirtualKey" not in header:
     touch_header = 'extern "C" JNIEXPORT void JNICALL jnifunc(nativeOnTouch, RSDK, jint finger, jint action, jfloat x, jfloat y);'
     if header.count(touch_header) != 1:
         raise SystemExit("Could not safely locate nativeOnTouch declaration in androidHelpers.hpp")
-    header = header.replace(touch_header, touch_header + "\\n" + header_decl, 1)
+    header = header.replace(touch_header, touch_header + "\n" + header_decl, 1)
     native_header.write_text(header)
 
 rsdk.write_text(source)
