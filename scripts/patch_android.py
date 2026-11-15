@@ -35,4 +35,32 @@ if "new VirtualControlsView(this)" not in source:
         raise SystemExit("Could not safely locate RSDK.onCreateSurfaceView insertion point")
     source = source.replace(view_needle, view_call, 1)
 
+
+# Expose a native virtual-key bridge so touch buttons work in menus and gameplay.
+decl = "    public static native void nativeOnVirtualKey(int keyCode, boolean down);"
+if "nativeOnVirtualKey" not in source:
+    touch_decl = "    public static native void nativeOnTouch(int fingerID, int action, float x, float y);"
+    if source.count(touch_decl) != 1:
+        raise SystemExit("Could not safely locate nativeOnTouch declaration")
+    source = source.replace(touch_decl, touch_decl + "\\n" + decl, 1)
+rsdk.write_text(source)
+
+# Inject the JNI bridge into the Android engine source.
+native_cpp = android_project / "dependencies/android/androidHelpers.cpp"
+cpp = native_cpp.read_text()
+if "nativeOnVirtualKey, RSDK" not in cpp:
+    needle = "JNIEXPORT jbyteArray JNICALL jnifunc(nativeLoadFile, RSDK, jstring file)"
+    bridge = """JNIEXPORT void JNICALL jnifunc(nativeOnVirtualKey, RSDK, jint keyCode, jboolean down)
+{
+    if (down)
+        SKU::UpdateKeyState(keyCode);
+    else
+        SKU::ClearKeyState(keyCode);
+}
+
+"""
+    if cpp.count(needle) != 1:
+        raise SystemExit("Could not safely locate nativeLoadFile JNI insertion point")
+    cpp = cpp.replace(needle, bridge + needle, 1)
+    native_cpp.write_text(cpp)
 rsdk.write_text(source)
