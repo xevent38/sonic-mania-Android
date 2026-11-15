@@ -42,7 +42,7 @@ if "nativeOnVirtualKey" not in source:
     touch_decl = "    public static native void nativeOnTouch(int fingerID, int action, float x, float y);"
     if source.count(touch_decl) != 1:
         raise SystemExit("Could not safely locate nativeOnTouch declaration")
-    source = source.replace(touch_decl, touch_decl + "\\n" + decl, 1)
+    source = source.replace(touch_decl, touch_decl + "\n" + decl, 1)
 rsdk.write_text(source)
 
 # Inject the JNI bridge into the Android engine source.
