@@ -9,6 +9,7 @@ on:
       - "scripts/patch_android.py"
       - "TouchModInstaller.java"
       - "VirtualControlsView.java"
+      - "assets/xbox_touch.png.b64"
       - "TouchModInstaller.java"
 
 permissions:
