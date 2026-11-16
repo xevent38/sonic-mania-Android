@@ -43,6 +43,16 @@ if "nativeOnVirtualKey" not in source:
     if source.count(touch_decl) != 1:
         raise SystemExit("Could not safely locate nativeOnTouch declaration")
     source = source.replace(touch_decl, touch_decl + "\n" + decl, 1)
+
+# Install the supplied transparent Xbox controller artwork as an Android drawable.
+import base64
+drawable_dir = android_project / "android/app/src/main/res/drawable-nodpi"
+drawable_dir.mkdir(parents=True, exist_ok=True)
+artwork_b64 = repo / "assets/xbox_touch.png.b64"
+if not artwork_b64.is_file():
+    raise SystemExit("Missing assets/xbox_touch.png.b64 controller artwork")
+(drawable_dir / "xbox_touch.png").write_bytes(base64.b64decode(artwork_b64.read_text().strip()))
+
 rsdk.write_text(source)
 
 # Inject the JNI bridge into the Android engine source.
