@@ -17,12 +17,56 @@ public final class TouchModInstaller {
         try {
             DocumentFile root = DocumentFile.fromTreeUri(context, treeUri);
             if (root == null) return;
+            enableDevMenu(context, root);
             DocumentFile mods = childDirectory(root, "mods");
             installMod(context, mods, "ManiaTouchControls");
             installMod(context, mods, "UltrawideMania");
             Log.i(TAG, "Touch controls and Flying Battery widescreen fix installed.");
         } catch (Exception e) {
             Log.e(TAG, "Could not install game mods", e);
+        }
+    }
+
+
+    // Enable the engine's built-in Retro Engine Dev Menu (including its real Mods screen).
+    private static void enableDevMenu(Context context, DocumentFile root) throws Exception {
+        DocumentFile config = root.findFile("settings.ini");
+        String current = "";
+        if (config != null && config.isFile()) {
+            try (InputStream in = context.getContentResolver().openInputStream(config.getUri())) {
+                if (in != null) {
+                    java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                    byte[] buffer = new byte[4096];
+                    int count;
+                    while ((count = in.read(buffer)) != -1) bytes.write(buffer, 0, count);
+                    current = bytes.toString("UTF-8");
+                }
+            }
+        }
+        String[] lines = current.split("\\r?\\n");
+        StringBuilder updated = new StringBuilder();
+        boolean inGame = false, gameSection = false, hasEntry = false;
+        for (String line : lines) {
+            String trimmed = line.trim();
+            if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+                inGame = trimmed.equalsIgnoreCase("[Game]");
+                if (inGame) gameSection = true;
+            }
+            if (inGame && trimmed.toLowerCase(java.util.Locale.ROOT).startsWith("devmenu=")) {
+                updated.append("devMenu=y");
+                hasEntry = true;
+            } else {
+                updated.append(line);
+            }
+            updated.append('\n');
+        }
+        if (!gameSection) updated.append("[Game]\n");
+        if (!hasEntry) updated.append("devMenu=y\n");
+        if (config == null) config = root.createFile("text/plain", "settings.ini");
+        if (config != null) {
+            try (OutputStream out = context.getContentResolver().openOutputStream(config.getUri(), "wt")) {
+                if (out != null) out.write(updated.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
         }
     }
 
