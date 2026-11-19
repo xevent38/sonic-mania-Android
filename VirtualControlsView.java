@@ -5,6 +5,10 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Paint;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import androidx.appcompat.app.AlertDialog;
 import android.view.MotionEvent;
 import android.view.View;
 import java.util.HashMap;
@@ -15,6 +19,7 @@ public final class VirtualControlsView extends View {
  private static final int UP=0x26,DOWN=0x28,LEFT=0x25,RIGHT=0x27;
  private static final int ENTER=0x0D,A=0x41,S=0x53,Q=0x51,H=0x48,C=0x43,Z=0x5A;
  private final Bitmap skin;
+ private final Paint menuPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
  private final Rect src=new Rect();
  private final RectF dst=new RectF();
  private final Map<Integer,Integer> pointerKeys=new HashMap<>(),keyCounts=new HashMap<>();
@@ -27,6 +32,9 @@ public final class VirtualControlsView extends View {
  }
  @Override protected void onDraw(Canvas c){
   super.onDraw(c);
+  menuPaint.setColor(0xCC20242C); c.drawRoundRect(new RectF(getWidth()*.435f,getHeight()*.025f,getWidth()*.565f,getHeight()*.105f),18,18,menuPaint);
+  menuPaint.setColor(Color.WHITE); menuPaint.setTypeface(Typeface.create(Typeface.DEFAULT,Typeface.BOLD)); menuPaint.setTextSize(Math.max(22,getWidth()*.025f)); menuPaint.setTextAlign(Paint.Align.CENTER);
+  c.drawText("MODS",getWidth()*.5f,getHeight()*.080f,menuPaint);
   // Original artwork is drawn from its own image regions; no redrawing or pixel filters.
   part(c,.137f,.190f,.201f,.265f,.035f,.045f,.145f,.115f); // LB
   part(c,.726f,.190f,.820f,.265f,.855f,.045f,.965f,.115f); // RB
@@ -55,5 +63,5 @@ public final class VirtualControlsView extends View {
   if(inside(nx,ny,.500f,.900f,.105f,.075f))return ENTER; // Start
   return 0;
  }
- @Override public boolean onTouchEvent(MotionEvent e){int a=e.getActionMasked(),i=e.getActionIndex();if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_POINTER_DOWN){setKey(e.getPointerId(i),hit(e.getX(i),e.getY(i)));return true;}if(a==MotionEvent.ACTION_MOVE){for(int k=0;k<e.getPointerCount();k++)setKey(e.getPointerId(k),hit(e.getX(k),e.getY(k)));return true;}if(a==MotionEvent.ACTION_UP||a==MotionEvent.ACTION_POINTER_UP){setKey(e.getPointerId(i),0);return true;}if(a==MotionEvent.ACTION_CANCEL){for(Integer id:new HashMap<>(pointerKeys).keySet())setKey(id,0);return true;}return true;}
+ private void showModsMenu(){new AlertDialog.Builder(getContext()).setTitle("Mods do Sonic Mania").setItems(new String[]{"Ultrawide Mania — correção de tela/Flying Battery (instalado)","Mania Touch Controls — controles virtuais (instalado)"},(d,w)->{}).setPositiveButton("Fechar",null).show();}\n @Override public boolean onTouchEvent(MotionEvent e){int a=e.getActionMasked(),i=e.getActionIndex();if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_POINTER_DOWN){float x=e.getX(i),y=e.getY(i);if(x>getWidth()*.425f&&x<getWidth()*.575f&&y<getHeight()*.12f){showModsMenu();return true;}setKey(e.getPointerId(i),hit(x,y));return true;}if(a==MotionEvent.ACTION_MOVE){for(int k=0;k<e.getPointerCount();k++)setKey(e.getPointerId(k),hit(e.getX(k),e.getY(k)));return true;}if(a==MotionEvent.ACTION_UP||a==MotionEvent.ACTION_POINTER_UP){setKey(e.getPointerId(i),0);return true;}if(a==MotionEvent.ACTION_CANCEL){for(Integer id:new HashMap<>(pointerKeys).keySet())setKey(id,0);return true;}return true;}
 }
