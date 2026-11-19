@@ -3,16 +3,13 @@ package org.rems.rsdkv5;
 import android.content.Context;
 import android.net.Uri;
 import android.util.Log;
-
 import androidx.documentfile.provider.DocumentFile;
-
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 
 public final class TouchModInstaller {
-    private static final String TAG = "SonicManiaTouch";
-
+    private static final String TAG = "SonicManiaMods";
     private TouchModInstaller() {}
 
     public static void install(Context context, Uri treeUri) {
@@ -20,32 +17,33 @@ public final class TouchModInstaller {
         try {
             DocumentFile root = DocumentFile.fromTreeUri(context, treeUri);
             if (root == null) return;
-
             DocumentFile mods = childDirectory(root, "mods");
-            DocumentFile mod = childDirectory(mods, "ManiaTouchControls");
-
-            copyAssetTree(context, "ManiaTouchControls", mod);
-
-            File nativeDir = new File(context.getApplicationInfo().nativeLibraryDir);
-            File library = new File(nativeDir, "libManiaTouchControls.so");
-            if (library.isFile()) {
-                DocumentFile old = mod.findFile("libManiaTouchControls.so");
-                if (old != null) old.delete();
-                DocumentFile target = mod.createFile("application/octet-stream", "libManiaTouchControls.so");
-                if (target != null) {
-                    try (InputStream in = new java.io.FileInputStream(library);
-                         OutputStream out = context.getContentResolver().openOutputStream(target.getUri(), "w")) {
-                        if (out != null) transfer(in, out);
-                    }
-                }
-            } else {
-                Log.w(TAG, "Touch-controls native library was not packaged; mod data was copied only.");
-            }
-            enableMod(context, mods, "ManiaTouchControls");
-            Log.i(TAG, "Touch-controls mod files copied to the selected game folder.");
+            installMod(context, mods, "ManiaTouchControls");
+            installMod(context, mods, "UltrawideMania");
+            Log.i(TAG, "Touch controls and Flying Battery widescreen fix installed.");
         } catch (Exception e) {
-            Log.e(TAG, "Could not install touch-controls mod", e);
+            Log.e(TAG, "Could not install game mods", e);
         }
+    }
+
+    private static void installMod(Context context, DocumentFile mods, String name) throws Exception {
+        DocumentFile mod = childDirectory(mods, name);
+        copyAssetTree(context, name, mod);
+        File library = new File(context.getApplicationInfo().nativeLibraryDir, "lib" + name + ".so");
+        if (library.isFile()) {
+            DocumentFile old = mod.findFile(library.getName());
+            if (old != null) old.delete();
+            DocumentFile target = mod.createFile("application/octet-stream", library.getName());
+            if (target != null) {
+                try (InputStream in = new java.io.FileInputStream(library);
+                     OutputStream out = context.getContentResolver().openOutputStream(target.getUri(), "w")) {
+                    if (out != null) transfer(in, out);
+                }
+            }
+        } else {
+            throw new IllegalStateException("Missing native mod library: " + library.getName());
+        }
+        enableMod(context, mods, name);
     }
 
     private static void enableMod(Context context, DocumentFile mods, String modName) throws Exception {
@@ -62,14 +60,14 @@ public final class TouchModInstaller {
                 }
             }
         }
-        String[] lines = current.split("\\r?\n");
+        String[] lines = current.split("\\r?\\n");
         StringBuilder updated = new StringBuilder();
         boolean inMods = false, hasSection = false, hasEntry = false;
         for (String line : lines) {
             String trimmed = line.trim();
             if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
                 if (inMods && !hasEntry) {
-                    updated.append(modName).append("=y\n");
+                    updated.append(modName).append("=y\\n");
                     hasEntry = true;
                 }
                 inMods = trimmed.equalsIgnoreCase("[mods]");
@@ -81,10 +79,10 @@ public final class TouchModInstaller {
             } else {
                 updated.append(line);
             }
-            updated.append('\n');
+            updated.append('\\n');
         }
-        if (!hasSection) updated.append("[mods]\n");
-        if (!hasEntry) updated.append(modName).append("=y\n");
+        if (!hasSection) updated.append("[mods]\\n");
+        if (!hasEntry) updated.append(modName).append("=y\\n");
         if (config == null) config = mods.createFile("text/plain", "modconfig.ini");
         if (config != null) {
             try (OutputStream out = context.getContentResolver().openOutputStream(config.getUri(), "wt")) {
@@ -111,11 +109,8 @@ public final class TouchModInstaller {
         for (String child : children) {
             String childPath = assetPath + "/" + child;
             String[] nested = context.getAssets().list(childPath);
-            if (nested != null && nested.length > 0) {
-                copyAssetTree(context, childPath, childDirectory(destination, child));
-            } else {
-                copyAssetFile(context, childPath, destination, child);
-            }
+            if (nested != null && nested.length > 0) copyAssetTree(context, childPath, childDirectory(destination, child));
+            else copyAssetFile(context, childPath, destination, child);
         }
     }
 
