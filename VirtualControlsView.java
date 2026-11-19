@@ -3,6 +3,7 @@ package org.rems.rsdkv5;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
@@ -14,6 +15,7 @@ public final class VirtualControlsView extends View {
     private static final int UP=0x26, DOWN=0x28, LEFT=0x25, RIGHT=0x27;
     private static final int ENTER=0x0D, A=0x41, S=0x53, Q=0x51, H=0x48, C=0x43, Z=0x5A;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint modsPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Map<Integer,Integer> pointerKeys=new HashMap<>();
     private final Map<Integer,Integer> keyCounts=new HashMap<>();
 
@@ -46,6 +48,15 @@ public final class VirtualControlsView extends View {
         c.drawRoundRect(dx-r*.40f,dy-r*1.9f,dx+r*.40f,dy+r*1.9f,r*.16f,r*.16f,paint);
         c.drawRoundRect(dx-r*1.9f,dy-r*.40f,dx+r*1.9f,dy+r*.40f,r*.16f,r*.16f,paint);
         paint.setColor(0xccffffff); c.drawCircle(dx,dy,r*.38f,paint);
+
+        // Dedicated MODS button opens the engine's native Retro Engine Dev Menu.
+        modsPaint.setColor(0xcc101080);
+        c.drawRoundRect(w*.435f,h*.025f,w*.565f,h*.095f,14,14,modsPaint);
+        modsPaint.setColor(Color.WHITE);
+        modsPaint.setTextAlign(Paint.Align.CENTER);
+        modsPaint.setTypeface(Typeface.create(Typeface.DEFAULT,Typeface.BOLD));
+        modsPaint.setTextSize(Math.max(18,u()*.032f));
+        c.drawText("MODS",w*.5f,h*.071f,modsPaint);
 
         // Xbox ABXY diamond
         circle(c,w*.84f,h*.60f,r,"Y",0xbbf5d86a);
@@ -99,7 +110,13 @@ public final class VirtualControlsView extends View {
     @Override public boolean onTouchEvent(MotionEvent e){
         int action=e.getActionMasked(),index=e.getActionIndex();
         if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
-            int id=e.getPointerId(index);setPointerKey(id,hit(e.getX(index),e.getY(index)));return true;
+            float tx=e.getX(index),ty=e.getY(index);
+            if(tx>getWidth()*.425f&&tx<getWidth()*.575f&&ty<getHeight()*.11f){
+                RSDK.nativeOnVirtualKey(0x1B,true);
+                RSDK.nativeOnVirtualKey(0x1B,false);
+                return true;
+            }
+            int id=e.getPointerId(index);setPointerKey(id,hit(tx,ty));return true;
         }
         if(action==MotionEvent.ACTION_MOVE){
             for(int i=0;i<e.getPointerCount();i++)setPointerKey(e.getPointerId(i),hit(e.getX(i),e.getY(i)));
