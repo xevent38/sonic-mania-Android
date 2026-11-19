@@ -99,6 +99,25 @@ jobs:
             # the same shared library into jniLibs, or Gradle merges it twice.
           done
 
+      - name: Compile Ultrawide Mania native mod for Android
+        shell: bash
+        env:
+          ANDROID_HOME: ${{ runner.temp }}/android-sdk
+        run: |
+          set -euxo pipefail
+          MOD="$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/UltrawideMania"
+          GAMEAPI="$RUNNER_TEMP/sonicmania/RSDKv5-GameAPI"
+          NDK="$ANDROID_HOME/ndk/24.0.8215888"
+          for ABI in arm64-v8a armeabi-v7a; do
+            cmake -S "$MOD" -B "$RUNNER_TEMP/uwm-$ABI" \
+              -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+              -DANDROID_ABI="$ABI" -DANDROID_PLATFORM=android-23 \
+              -DANDROID_STL=c++_shared -DGAMEAPI="$GAMEAPI" \
+              -DMOD_INCLUDE_EDITOR=OFF
+            cmake --build "$RUNNER_TEMP/uwm-$ABI" --parallel 2
+            test -f "$RUNNER_TEMP/uwm-$ABI/libUltrawideMania.so"
+          done
+
       - name: Package and install Mania Touch Controls mod
         shell: bash
         run: |
