@@ -6,6 +6,8 @@ import android.graphics.Paint;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.MotionEvent;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import java.util.HashMap;
 import java.util.Map;
@@ -19,6 +21,8 @@ public final class VirtualControlsView extends View {
     private final Map<Integer,Integer> pointerKeys=new HashMap<>();
     private final Map<Integer,Integer> keyCounts=new HashMap<>();
     private int modsPointer=-1;
+    private final Handler modsHandler=new Handler(Looper.getMainLooper());
+    private final Runnable releaseEscape=()->RSDK.nativeOnVirtualKey(0x1B,false);
 
     public VirtualControlsView(Context context) {
         super(context);
@@ -114,7 +118,10 @@ public final class VirtualControlsView extends View {
             float tx=e.getX(index),ty=e.getY(index);
             if(tx>getWidth()*.425f&&tx<getWidth()*.575f&&ty<getHeight()*.11f){
                 modsPointer=e.getPointerId(index);
+                modsHandler.removeCallbacks(releaseEscape);
                 RSDK.nativeOnVirtualKey(0x1B,true);
+                // Treat MODS as a real ESC key tap, even if the finger stays down.
+                modsHandler.postDelayed(releaseEscape,120);
                 return true;
             }
             int id=e.getPointerId(index);setPointerKey(id,hit(tx,ty));return true;
@@ -125,13 +132,13 @@ public final class VirtualControlsView extends View {
         }
         if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
             int id=e.getPointerId(index);
-            if(id==modsPointer){RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
+            if(id==modsPointer){modsHandler.removeCallbacks(releaseEscape);RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
             else setPointerKey(id,0);
             return true;
         }
         if(action==MotionEvent.ACTION_CANCEL){
             for(Integer id:new HashMap<>(pointerKeys).keySet())setPointerKey(id,0);
-            if(modsPointer!=-1){RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
+            if(modsPointer!=-1){modsHandler.removeCallbacks(releaseEscape);RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
             return true;
         }
         return true;
