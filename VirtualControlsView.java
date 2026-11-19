@@ -18,6 +18,7 @@ public final class VirtualControlsView extends View {
     private final Paint modsPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Map<Integer,Integer> pointerKeys=new HashMap<>();
     private final Map<Integer,Integer> keyCounts=new HashMap<>();
+    private int modsPointer=-1;
 
     public VirtualControlsView(Context context) {
         super(context);
@@ -112,8 +113,8 @@ public final class VirtualControlsView extends View {
         if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
             float tx=e.getX(index),ty=e.getY(index);
             if(tx>getWidth()*.425f&&tx<getWidth()*.575f&&ty<getHeight()*.11f){
+                modsPointer=e.getPointerId(index);
                 RSDK.nativeOnVirtualKey(0x1B,true);
-                RSDK.nativeOnVirtualKey(0x1B,false);
                 return true;
             }
             int id=e.getPointerId(index);setPointerKey(id,hit(tx,ty));return true;
@@ -123,10 +124,14 @@ public final class VirtualControlsView extends View {
             return true;
         }
         if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
-            setPointerKey(e.getPointerId(index),0);return true;
+            int id=e.getPointerId(index);
+            if(id==modsPointer){RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
+            else setPointerKey(id,0);
+            return true;
         }
         if(action==MotionEvent.ACTION_CANCEL){
             for(Integer id:new HashMap<>(pointerKeys).keySet())setPointerKey(id,0);
+            if(modsPointer!=-1){RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
             return true;
         }
         return true;
