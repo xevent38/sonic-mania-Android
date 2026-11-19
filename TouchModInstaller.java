@@ -44,6 +44,7 @@ public final class TouchModInstaller {
                 }
             }
         }
+
         String[] lines = current.split("\\r?\\n");
         StringBuilder updated = new StringBuilder();
         boolean inGame = false, gameSection = false, hasEntry = false;
@@ -51,7 +52,7 @@ public final class TouchModInstaller {
             String trimmed = line.trim();
             if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
                 if (inGame && !hasEntry) {
-                    updated.append("devMenu=y\\n");
+                    updated.append("devMenu=y\n");
                     hasEntry = true;
                 }
                 inGame = trimmed.equalsIgnoreCase("[Game]");
@@ -63,10 +64,11 @@ public final class TouchModInstaller {
             } else {
                 updated.append(line);
             }
-            updated.append('\\n');
+            updated.append('\n');
         }
-        if (inGame && !hasEntry) updated.append("devMenu=y\\n");
-        if (!gameSection) updated.append("[Game]\\ndevMenu=y\\n");
+        if (inGame && !hasEntry) updated.append("devMenu=y\n");
+        if (!gameSection) updated.append("[Game]\ndevMenu=y\n");
+
         if (config == null) config = root.createFile("text/plain", "settings.ini");
         if (config != null) {
             try (OutputStream out = context.getContentResolver().openOutputStream(config.getUri(), "wt")) {
