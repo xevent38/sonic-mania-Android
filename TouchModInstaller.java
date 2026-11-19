@@ -28,6 +28,7 @@ public final class TouchModInstaller {
     }
 
 
+
     // Enable the engine's built-in Retro Engine Dev Menu (including its real Mods screen).
     private static void enableDevMenu(Context context, DocumentFile root) throws Exception {
         DocumentFile config = root.findFile("settings.ini");
@@ -49,6 +50,10 @@ public final class TouchModInstaller {
         for (String line : lines) {
             String trimmed = line.trim();
             if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+                if (inGame && !hasEntry) {
+                    updated.append("devMenu=y\\n");
+                    hasEntry = true;
+                }
                 inGame = trimmed.equalsIgnoreCase("[Game]");
                 if (inGame) gameSection = true;
             }
@@ -58,10 +63,10 @@ public final class TouchModInstaller {
             } else {
                 updated.append(line);
             }
-            updated.append('\n');
+            updated.append('\\n');
         }
-        if (!gameSection) updated.append("[Game]\n");
-        if (!hasEntry) updated.append("devMenu=y\n");
+        if (inGame && !hasEntry) updated.append("devMenu=y\\n");
+        if (!gameSection) updated.append("[Game]\\ndevMenu=y\\n");
         if (config == null) config = root.createFile("text/plain", "settings.ini");
         if (config != null) {
             try (OutputStream out = context.getContentResolver().openOutputStream(config.getUri(), "wt")) {
