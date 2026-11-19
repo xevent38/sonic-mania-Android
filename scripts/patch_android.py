@@ -62,6 +62,23 @@ if "nativeOnVirtualKey, RSDK" not in cpp:
     needle = "JNIEXPORT jbyteArray JNICALL jnifunc(nativeLoadFile, RSDK, jstring file)"
     bridge = """extern "C" JNIEXPORT void JNICALL jnifunc(nativeOnVirtualKey, RSDK, jint keyCode, jboolean down)
 {
+    // ESC is special in AndroidKeyDownCallback: it opens/closes the native Dev Menu.
+    // Reproduce that behavior instead of only changing the key-state array.
+    if (keyCode == VK_ESCAPE) {
+        if (down) {
+            engine.devMenu = true;
+#if RETRO_REV0U
+            if (sceneInfo.state == ENGINESTATE_DEVMENU || RSDK::Legacy::gameMode == RSDK::Legacy::ENGINE_DEVMENU)
+#else
+            if (sceneInfo.state == ENGINESTATE_DEVMENU)
+#endif
+                CloseDevMenu();
+            else
+                OpenDevMenu();
+        }
+        return;
+    }
+
     if (down)
         SKU::UpdateKeyState(keyCode);
     else
