@@ -1,4 +1,4 @@
-# Sonic Mania Android (privado)
+# Sonic Mania Android
 
 Projeto de preparação para compilar a decompilação comunitária de Sonic Mania para Android usando o motor RSDKv5.
 
@@ -23,9 +23,6 @@ Use apenas um `Data.rsdk` obtido de uma cópia legítima sua, no dispositivo. N�
 
 ## Recursos planejados
 
-- Controles táteis configuráveis (layouts visuais Xbox, PlayStation e Switch).
-- Controles Bluetooth e gamepads Android.
-- Teclado e mouse.
 - Gerenciador de mods compatíveis.
 - Contador de FPS do jogo.
 - Perfil inicial de desempenho para aparelho com 8 GB de RAM; FPS real depende de CPU/GPU e do motor.
