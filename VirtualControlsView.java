@@ -21,6 +21,20 @@ public final class VirtualControlsView extends View {
     private final Map<Integer,Integer> pointerKeys=new HashMap<>();
     private final Map<Integer,Integer> keyCounts=new HashMap<>();
     private int modsPointer=-1;
+    private int fpsPointer=-1;
+    private boolean fpsEnabled=true;
+    private int fpsValue=0;
+    private final Handler fpsHandler=new Handler(Looper.getMainLooper());
+    private final Runnable fpsRefresh=new Runnable() {
+        @Override public void run() {
+            if (fpsEnabled) {
+                try { fpsValue=RSDK.nativeGetFPS(); }
+                catch (UnsatisfiedLinkError ignored) { fpsValue=0; }
+            }
+            postInvalidate();
+            fpsHandler.postDelayed(this,250);
+        }
+    };
     private final Handler modsHandler=new Handler(Looper.getMainLooper());
     private final Runnable releaseEscape=()->RSDK.nativeOnVirtualKey(0x1B,false);
 
@@ -32,6 +46,15 @@ public final class VirtualControlsView extends View {
         paint.setTypeface(Typeface.create(Typeface.DEFAULT,Typeface.BOLD));
     }
 
+    @Override protected void onAttachedToWindow(){
+        super.onAttachedToWindow();
+        fpsHandler.removeCallbacks(fpsRefresh);
+        fpsHandler.post(fpsRefresh);
+    }
+    @Override protected void onDetachedFromWindow(){
+        fpsHandler.removeCallbacks(fpsRefresh);
+        super.onDetachedFromWindow();
+    }
     private float u(){return Math.min(getWidth(),getHeight());}
     private void circle(Canvas c,float x,float y,float r,String label,int color){
         paint.setColor(0x99505050); c.drawCircle(x,y,r*1.13f,paint);
@@ -62,6 +85,10 @@ public final class VirtualControlsView extends View {
         modsPaint.setTypeface(Typeface.create(Typeface.DEFAULT,Typeface.BOLD));
         modsPaint.setTextSize(Math.max(18,u()*.032f));
         c.drawText("MODS",w*.5f,h*.071f,modsPaint);
+
+        // Real engine FPS is polled from the native game loop, not the screen refresh rate.
+        if (fpsEnabled) pill(c,w*.855f,h*.045f,w*.25f,h*.06f,"FPS: "+fpsValue);
+        pill(c,w*.855f,h*.135f,w*.25f,h*.06f,fpsEnabled?"FPS ON":"FPS OFF");
 
         // Xbox ABXY diamond
         circle(c,w*.84f,h*.60f,r,"Y",0xbbf5d86a);
@@ -116,6 +143,13 @@ public final class VirtualControlsView extends View {
         int action=e.getActionMasked(),index=e.getActionIndex();
         if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
             float tx=e.getX(index),ty=e.getY(index);
+            if(tx>getWidth()*.735f&&tx<getWidth()*.975f&&ty>getHeight()*.09f&&ty<getHeight()*.18f){
+                fpsPointer=e.getPointerId(index);
+                fpsEnabled=!fpsEnabled;
+                if(!fpsEnabled) fpsValue=0;
+                postInvalidate();
+                return true;
+            }
             if(tx>getWidth()*.425f&&tx<getWidth()*.575f&&ty<getHeight()*.11f){
                 modsPointer=e.getPointerId(index);
                 modsHandler.removeCallbacks(releaseEscape);
@@ -132,13 +166,15 @@ public final class VirtualControlsView extends View {
         }
         if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
             int id=e.getPointerId(index);
-            if(id==modsPointer){modsHandler.removeCallbacks(releaseEscape);RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
+            if(id==fpsPointer){fpsPointer=-1;}
+            else if(id==modsPointer){modsHandler.removeCallbacks(releaseEscape);RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
             else setPointerKey(id,0);
             return true;
         }
         if(action==MotionEvent.ACTION_CANCEL){
             for(Integer id:new HashMap<>(pointerKeys).keySet())setPointerKey(id,0);
             if(modsPointer!=-1){modsHandler.removeCallbacks(releaseEscape);RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
+            fpsPointer=-1;
             return true;
         }
         return true;
