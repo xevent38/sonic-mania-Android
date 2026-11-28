@@ -19,9 +19,9 @@ public final class TouchModInstaller {
             if (root == null) return;
             enableDevMenu(context, root);
             DocumentFile mods = childDirectory(root, "mods");
-            installMod(context, mods, "ManiaTouchControls");
+            removeMod(context, mods, "ManiaTouchControls");
             installMod(context, mods, "UltrawideMania");
-            Log.i(TAG, "Touch controls and Flying Battery widescreen fix installed.");
+            Log.i(TAG, "ManiaTouchControls removed; Ultrawide Mania installed.");
         } catch (Exception e) {
             Log.e(TAG, "Could not install game mods", e);
         }
@@ -75,6 +75,40 @@ public final class TouchModInstaller {
                 if (out != null) out.write(updated.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
         }
+    }
+
+
+    private static void removeMod(Context context, DocumentFile mods, String name) throws Exception {
+        DocumentFile old = mods.findFile(name);
+        if (old != null) deleteTree(old);
+        DocumentFile config = mods.findFile("modconfig.ini");
+        if (config == null || !config.isFile()) return;
+        String current = "";
+        try (InputStream in = context.getContentResolver().openInputStream(config.getUri())) {
+            if (in != null) {
+                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                byte[] buffer = new byte[4096];
+                int count;
+                while ((count = in.read(buffer)) != -1) bytes.write(buffer, 0, count);
+                current = bytes.toString("UTF-8");
+            }
+        }
+        StringBuilder updated = new StringBuilder();
+        for (String line : current.split("\\r?\\n")) {
+            if (!line.trim().toLowerCase(java.util.Locale.ROOT).startsWith(name.toLowerCase(java.util.Locale.ROOT) + "=")) {
+                updated.append(line).append('\n');
+            }
+        }
+        try (OutputStream out = context.getContentResolver().openOutputStream(config.getUri(), "wt")) {
+            if (out != null) out.write(updated.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+    }
+
+    private static void deleteTree(DocumentFile file) {
+        if (file.isDirectory()) {
+            for (DocumentFile child : file.listFiles()) deleteTree(child);
+        }
+        file.delete();
     }
 
     private static void installMod(Context context, DocumentFile mods, String name) throws Exception {
