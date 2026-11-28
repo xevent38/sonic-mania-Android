@@ -10,16 +10,14 @@ android_project = Path(sys.argv[1]).resolve()
 java_dir = android_project / "android/app/src/main/java/org/rems/rsdkv5"
 java_dir.mkdir(parents=True, exist_ok=True)
 
-# The overlay forwards touch events to RSDK; the bundled mod converts those
-# native touches into Sonic Mania controller inputs.
+# The overlay draws the virtual controller and forwards button presses to native key input.
 for name in ("VirtualControlsView.java", "TouchModInstaller.java"):
     (java_dir / name).write_text((repo / name).read_text())
 
 rsdk = java_dir / "RSDK.java"
 source = rsdk.read_text()
 
-# Install and enable the touch mod in the selected game data folder. This also
-# copies the compiled libManiaTouchControls.so from the APK's native library dir.
+# Install the widescreen mod and enable the native Dev Menu in the selected game data folder.
 install_needle = "        pathString = DocumentFile.fromTreeUri(getApplicationContext(), basePath).getUri().getEncodedPath()"
 install_call = "        TouchModInstaller.install(this, basePath);\n\n" + install_needle
 if "TouchModInstaller.install(this, basePath);" not in source:
