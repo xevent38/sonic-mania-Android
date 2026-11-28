@@ -1,4 +1,5 @@
 name: Build Sonic Mania Android APK
+# Triggered rebuild for the in-game FPS counter changes.
 
 on:
   workflow_dispatch:
