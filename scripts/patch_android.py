@@ -113,12 +113,12 @@ cpp = helper_cpp.read_text()
 if "#include <atomic>" not in cpp:
     if cpp.count("#include <pthread.h>") != 1:
         raise SystemExit("Could not safely add atomic include to androidHelpers.cpp")
-    cpp = cpp.replace("#include <pthread.h>", "#include <pthread.h>\\n#include <atomic>", 1)
+    cpp = cpp.replace("#include <pthread.h>", "#include <pthread.h>\n#include <atomic>", 1)
 if "std::atomic<int> androidFPSValue" not in cpp:
     setup_anchor = "static struct JNISetup _jni_setup = { 0 };"
     if cpp.count(setup_anchor) != 1:
         raise SystemExit("Could not safely declare androidFPSValue")
-    cpp = cpp.replace(setup_anchor, setup_anchor + "\\nstd::atomic<int> androidFPSValue{0};", 1)
+    cpp = cpp.replace(setup_anchor, setup_anchor + "\nstd::atomic<int> androidFPSValue{0};", 1)
 if "nativeGetFPS" not in cpp:
     touch_anchor = "JNIEXPORT void JNICALL jnifunc(nativeOnTouch, RSDK, jint finger, jint action, jfloat x, jfloat y)"
     fps_jni = """JNIEXPORT jint JNICALL jnifunc(nativeGetFPS, RSDK)
@@ -141,7 +141,7 @@ android_includes = """#if RETRO_PLATFORM == RETRO_ANDROID
 extern std::atomic<int> androidFPSValue;
 #endif
 """
-engine_anchor = '#include "RSDK/Core/RetroEngine.hpp"\\n'
+engine_anchor = '#include "RSDK/Core/RetroEngine.hpp"\n'
 if "extern std::atomic<int> androidFPSValue;" not in engine:
     if engine.count(engine_anchor) != 1:
         raise SystemExit("Could not safely locate RetroEngine.hpp include")
@@ -153,13 +153,13 @@ fps_window = """#if RETRO_PLATFORM == RETRO_ANDROID
 #endif
 
 """
-fps_cap_anchor = "    RenderDevice::InitFPSCap();\\n"
+fps_cap_anchor = "    RenderDevice::InitFPSCap();\n"
 if "androidFpsWindowStart" not in engine:
     if engine.count(fps_cap_anchor) != 1:
         raise SystemExit("Could not safely locate engine FPS cap initialization")
-    engine = engine.replace(fps_cap_anchor, fps_cap_anchor + "\\n" + fps_window, 1)
+    engine = engine.replace(fps_cap_anchor, fps_cap_anchor + "\n" + fps_window, 1)
 
-flip_anchor = "            RenderDevice::FlipScreen();\\n"
+flip_anchor = "            RenderDevice::FlipScreen();\n"
 fps_update = """            RenderDevice::FlipScreen();
 
 #if RETRO_PLATFORM == RETRO_ANDROID
