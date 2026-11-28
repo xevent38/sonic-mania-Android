@@ -10,7 +10,6 @@ on:
       - "TouchModInstaller.java"
       - "VirtualControlsView.java"
       - "assets/xbox_touch.png.b64"
-      - "TouchModInstaller.java"
 
 permissions:
   contents: write
@@ -43,7 +42,7 @@ jobs:
           yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses || true
           sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-33" "build-tools;33.0.2" "ndk;24.0.8215888"
 
-      - name: Download engine, game source and touch-control mods
+      - name: Download engine, game source and widescreen mod
         shell: bash
         run: |
           set -euxo pipefail
@@ -69,35 +68,8 @@ jobs:
           rm -rf "$RUNNER_TEMP/sonicmania/Sonic-Mania-Decompilation/dependencies/RSDKv5"
           ln -s "$RUNNER_TEMP/sonicmania/RSDKv5-Decompilation" "$RUNNER_TEMP/sonicmania/Sonic-Mania-Decompilation/dependencies/RSDKv5"
           ln -s "$RUNNER_TEMP/sonicmania/Sonic-Mania-Decompilation" android/app/jni/Game
-          ln -s "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/ManiaTouchControls" android/app/jni/MTC
           ln -s "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/UltrawideMania" android/app/jni/UWM
-          ln -s "$RUNNER_TEMP/sonicmania/RSDKv5-GameAPI" "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/ManiaTouchControls/GameAPI"
           ln -s "$RUNNER_TEMP/sonicmania/RSDKv5-GameAPI" "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/UltrawideMania/GameAPI"
-
-      - name: Add Xbox-style touch button mappings
-        run: python3 scripts/patch_touch_mod.py "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods"
-
-      - name: Compile Mania Touch Controls native mod for Android
-        shell: bash
-        env:
-          ANDROID_HOME: ${{ runner.temp }}/android-sdk
-        run: |
-          set -euxo pipefail
-          MOD="$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/ManiaTouchControls"
-          GAMEAPI="$RUNNER_TEMP/sonicmania/RSDKv5-GameAPI"
-          NDK="$ANDROID_HOME/ndk/24.0.8215888"
-          PROJECT="$RUNNER_TEMP/sonicmania/RSDKv5-Decompilation/android/app/src/main"
-          for ABI in arm64-v8a armeabi-v7a; do
-            cmake -S "$MOD" -B "$RUNNER_TEMP/mtc-$ABI" \
-              -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
-              -DANDROID_ABI="$ABI" -DANDROID_PLATFORM=android-23 \
-              -DANDROID_STL=c++_shared -DGAMEAPI="$GAMEAPI" \
-              -DMOD_INCLUDE_EDITOR=OFF
-            cmake --build "$RUNNER_TEMP/mtc-$ABI" --parallel 2
-            test -f "$RUNNER_TEMP/mtc-$ABI/libManiaTouchControls.so"
-            # The Android app CMake build also builds this target. Do not copy
-            # the same shared library into jniLibs, or Gradle merges it twice.
-          done
 
       - name: Compile Ultrawide Mania native mod for Android
         shell: bash
@@ -118,13 +90,11 @@ jobs:
             test -f "$RUNNER_TEMP/uwm-$ABI/libUltrawideMania.so"
           done
 
-      - name: Package and install Mania Touch Controls mod
+      - name: Package Ultrawide Mania mod
         shell: bash
         run: |
           set -euxo pipefail
           ANDROID_PROJECT="$RUNNER_TEMP/sonicmania/RSDKv5-Decompilation"
-          mkdir -p "$ANDROID_PROJECT/android/app/src/main/assets/ManiaTouchControls"
-          cp -a "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/ManiaTouchControls/build/." "$ANDROID_PROJECT/android/app/src/main/assets/ManiaTouchControls/"
           mkdir -p "$ANDROID_PROJECT/android/app/src/main/assets/UltrawideMania"
           cp -a "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/UltrawideMania/build/." "$ANDROID_PROJECT/android/app/src/main/assets/UltrawideMania/"
           python3 "$GITHUB_WORKSPACE/scripts/patch_android.py" "$ANDROID_PROJECT"
@@ -140,11 +110,9 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Local Sonic Mania Android Build"
 
-      - name: Validate bundled touch-controls mod
+      - name: Validate bundled mods
         run: |
           set -euxo pipefail
-          test -f "$RUNNER_TEMP/sonicmania/RSDKv5-Decompilation/android/app/src/main/assets/ManiaTouchControls/mod.ini"
-          test -f "$RUNNER_TEMP/sonicmania/RSDKv5-Decompilation/android/app/src/main/assets/ManiaTouchControls/Data/Sprites/Global/TouchControls.bin"
           test -f "$RUNNER_TEMP/sonicmania/RSDKv5-Decompilation/android/app/src/main/assets/UltrawideMania/mod.ini"
 
       - name: Build APK
