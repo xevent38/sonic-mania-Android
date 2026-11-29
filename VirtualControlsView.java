@@ -96,6 +96,9 @@ public final class VirtualControlsView extends View {
         circle(c,w*.055f,h*.405f,faceR,"X",0xbb6aa7ee);
         circle(c,w*.225f,h*.405f,faceR,"B",0xbbdf7777);
         circle(c,faceX,h*.525f,faceR,"A",0xbb79c98a);
+
+        // Keep the original START control mapped to Enter.
+        pill(c,w*.5f,h*.90f,w*.15f,h*.065f,"START");
     }
 
     private void pressKey(int key){
@@ -129,6 +132,7 @@ public final class VirtualControlsView extends View {
         if(in(x/w,y/h,.055f,.405f,.065f,.075f))return Q; // X
         if(in(x/w,y/h,.225f,.405f,.065f,.075f))return S; // B
         if(in(x/w,y/h,.14f,.525f,.065f,.075f))return A; // A
+        if(in(x/w,y/h,.5f,.90f,.15f,.09f))return ENTER; // START
         return 0;
     }
     private boolean in(float x,float y,float cx,float cy,float rx,float ry){
