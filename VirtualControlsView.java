@@ -70,7 +70,7 @@ public final class VirtualControlsView extends View {
     }
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);
-        float w=getWidth(),h=getHeight(),r=u()*.075f,dx=w*.14f,dy=h*.77f;
+        float w=getWidth(),h=getHeight(),r=u()*.085f,dx=w*.14f,dy=h*.78f;
         paint.setColor(0x77505050); c.drawCircle(dx,dy,r*2.15f,paint);
         paint.setColor(0xbbeeeeee);
         c.drawRoundRect(dx-r*.40f,dy-r*1.9f,dx+r*.40f,dy+r*1.9f,r*.16f,r*.16f,paint);
@@ -90,14 +90,12 @@ public final class VirtualControlsView extends View {
         if (fpsEnabled) pill(c,w*.855f,h*.045f,w*.25f,h*.06f,"FPS: "+fpsValue);
         pill(c,w*.855f,h*.135f,w*.25f,h*.06f,fpsEnabled?"FPS ON":"FPS OFF");
 
-        // Xbox ABXY diamond
-        circle(c,w*.84f,h*.60f,r,"Y",0xbbf5d86a);
-        circle(c,w*.74f,h*.75f,r,"X",0xbb6aa7ee);
-        circle(c,w*.94f,h*.75f,r,"B",0xbbdf7777);
-        circle(c,w*.84f,h*.90f,r,"A",0xbb79c98a);
-        pill(c,w*.70f,h*.48f,w*.18f,h*.075f,"LB");
-        pill(c,w*.96f,h*.48f,w*.18f,h*.075f,"RB");
-        pill(c,w*.84f,h*.985f,w*.24f,h*.035f,"START");
+        // Keep the classic touch layout on the left: ABXY above the larger D-pad.
+        float faceR=r*.88f, faceX=w*.14f;
+        circle(c,faceX,h*.285f,faceR,"Y",0xbbf5d86a);
+        circle(c,w*.055f,h*.405f,faceR,"X",0xbb6aa7ee);
+        circle(c,w*.225f,h*.405f,faceR,"B",0xbbdf7777);
+        circle(c,faceX,h*.525f,faceR,"A",0xbb79c98a);
     }
 
     private void pressKey(int key){
@@ -127,13 +125,10 @@ public final class VirtualControlsView extends View {
             if(Math.abs(dy)>.025f)return dy<0?UP:DOWN;
             return 0;
         }
-        if(in(x/w,y/h,.84f,.60f,.052f,.105f))return H; // Y / Aux
-        if(in(x/w,y/h,.74f,.75f,.052f,.105f))return Q; // X / Delete
-        if(in(x/w,y/h,.94f,.75f,.052f,.105f))return S; // B / Back
-        if(in(x/w,y/h,.84f,.90f,.052f,.095f))return A; // A / Jump
-        if(in(x/w,y/h,.70f,.48f,.095f,.055f))return C; // LB extra
-        if(in(x/w,y/h,.96f,.48f,.095f,.055f))return Z; // RB extra
-        if(in(x/w,y/h,.84f,.985f,.125f,.035f))return ENTER;
+        if(in(x/w,y/h,.14f,.285f,.065f,.075f))return H; // Y
+        if(in(x/w,y/h,.055f,.405f,.065f,.075f))return Q; // X
+        if(in(x/w,y/h,.225f,.405f,.065f,.075f))return S; // B
+        if(in(x/w,y/h,.14f,.525f,.065f,.075f))return A; // A
         return 0;
     }
     private boolean in(float x,float y,float cx,float cy,float rx,float ry){
