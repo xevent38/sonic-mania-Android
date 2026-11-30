@@ -132,54 +132,63 @@ if "nativeGetFPS" not in cpp:
     cpp = cpp.replace(touch_anchor, fps_jni + touch_anchor, 1)
 helper_cpp.write_text(cpp)
 
-# Count completed game frames after the actual renderer presents each frame.
-engine_cpp = android_project / "RSDKv5/RSDK/Core/RetroEngine.cpp"
-engine = engine_cpp.read_text()
-android_includes = """#if RETRO_PLATFORM == RETRO_ANDROID
-#include <atomic>
-#include <chrono>
-extern std::atomic<int> androidFPSValue;
+# Count only successful Android buffer swaps, not merely game-loop attempts.
+# This reports frames that the EGL/Swappy renderer actually presents to the display.
+egl_cpp = android_project / "RSDKv5/RSDK/Graphics/EGL/EGLRenderDevice.cpp"
+egl = egl_cpp.read_text()
+
+if "#include <atomic>" not in egl:
+    chrono_include = "#include <chrono>"
+    if egl.count(chrono_include) != 1:
+        raise SystemExit("Could not safely add atomic include to EGLRenderDevice.cpp")
+    egl = egl.replace(chrono_include, chrono_include + "\\n#include <atomic>", 1)
+
+fps_globals = """using FramePeriod = std::chrono::duration<double, std::ratio<1, 60>>;
+FramePeriod targetFreq;
+"""
+fps_globals_with_counter = fps_globals + """extern std::atomic<int> androidFPSValue;
+static std::chrono::steady_clock::time_point androidFPSWindowStart = std::chrono::steady_clock::now();
+static int androidFPSWindowFrames = 0;
+"""
+if "androidFPSWindowFrames" not in egl:
+    if egl.count(fps_globals) != 1:
+        raise SystemExit("Could not safely locate Android EGL frame timing globals")
+    egl = egl.replace(fps_globals, fps_globals_with_counter, 1)
+
+swap_anchor = """#else
+    if (!SwappyGL_swap(display, surface)) {
+        if (SwappyGL_isEnabled()) {
+            PrintLog(PRINT_NORMAL, "[EGL] Failed to swap buffers: %d", eglGetError());
+        }
+    }
 #endif
 """
-engine_anchor = '#include "RSDK/Core/RetroEngine.hpp"\n'
-if "extern std::atomic<int> androidFPSValue;" not in engine:
-    if engine.count(engine_anchor) != 1:
-        raise SystemExit("Could not safely locate RetroEngine.hpp include")
-    engine = engine.replace(engine_anchor, engine_anchor + android_includes, 1)
-
-fps_window = """#if RETRO_PLATFORM == RETRO_ANDROID
-    auto androidFpsWindowStart = std::chrono::steady_clock::now();
-    int androidFpsWindowFrames = 0;
-#endif
-
-"""
-fps_cap_anchor = "    RenderDevice::InitFPSCap();\n"
-if "androidFpsWindowStart" not in engine:
-    if engine.count(fps_cap_anchor) != 1:
-        raise SystemExit("Could not safely locate engine FPS cap initialization")
-    engine = engine.replace(fps_cap_anchor, fps_cap_anchor + "\n" + fps_window, 1)
-
-flip_anchor = "            RenderDevice::FlipScreen();\n"
-fps_update = """            RenderDevice::FlipScreen();
-
-#if RETRO_PLATFORM == RETRO_ANDROID
-            ++androidFpsWindowFrames;
-            const auto androidFpsNow = std::chrono::steady_clock::now();
-            const auto androidFpsElapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                    androidFpsNow - androidFpsWindowStart).count();
-            if (androidFpsElapsed >= 250) {
-                androidFPSValue.store(
-                        static_cast<int>((androidFpsWindowFrames * 1000 + androidFpsElapsed / 2) / androidFpsElapsed),
-                        std::memory_order_relaxed);
-                androidFpsWindowFrames = 0;
-                androidFpsWindowStart = androidFpsNow;
-            }
+swap_replacement = """#else
+    const bool androidFrameSwapped = SwappyGL_swap(display, surface);
+    if (!androidFrameSwapped) {
+        if (SwappyGL_isEnabled()) {
+            PrintLog(PRINT_NORMAL, "[EGL] Failed to swap buffers: %d", eglGetError());
+        }
+    }
+    else {
+        // Count only frames whose buffer swap completed successfully.
+        ++androidFPSWindowFrames;
+        const auto androidFpsNow = std::chrono::steady_clock::now();
+        const auto androidFpsElapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                androidFpsNow - androidFPSWindowStart).count();
+        if (androidFpsElapsed >= 250) {
+            androidFPSValue.store(
+                    static_cast<int>((androidFPSWindowFrames * 1000 + androidFpsElapsed / 2) / androidFpsElapsed),
+                    std::memory_order_relaxed);
+            androidFPSWindowFrames = 0;
+            androidFPSWindowStart = androidFpsNow;
+        }
+    }
 #endif
 """
-if "++androidFpsWindowFrames" not in engine:
-    if engine.count(flip_anchor) != 1:
-        raise SystemExit("Could not safely locate RenderDevice::FlipScreen")
-    engine = engine.replace(flip_anchor, fps_update, 1)
-engine_cpp.write_text(engine)
+if "androidFrameSwapped" not in egl:
+    if egl.count(swap_anchor) != 1:
+        raise SystemExit("Could not safely locate Android SwappyGL_swap call")
+    egl = egl.replace(swap_anchor, swap_replacement, 1)
 
-rsdk.write_text(source)
+egl_cpp.write_text(egl)
