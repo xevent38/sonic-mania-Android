@@ -92,10 +92,10 @@ public final class VirtualControlsView extends View {
 
         // Restore ABXY to the original right-side cluster; D-pad remains on the left.
         float faceR=r*.88f, faceX=w*.87f;
-        circle(c,faceX,h*.285f,faceR,"Y",0xbbf5d86a);
-        circle(c,w*.80f,h*.405f,faceR,"X",0xbb6aa7ee);
-        circle(c,w*.94f,h*.405f,faceR,"B",0xbbdf7777);
-        circle(c,faceX,h*.525f,faceR,"A",0xbb79c98a);
+        circle(c,faceX,h*.385f,faceR,"Y",0xbbf5d86a);
+        circle(c,w*.80f,h*.505f,faceR,"X",0xbb6aa7ee);
+        circle(c,w*.94f,h*.505f,faceR,"B",0xbbdf7777);
+        circle(c,faceX,h*.625f,faceR,"A",0xbb79c98a);
 
         // Keep the original START control mapped to Enter.
         pill(c,w*.5f,h*.90f,w*.15f,h*.065f,"START");
@@ -128,10 +128,10 @@ public final class VirtualControlsView extends View {
             if(Math.abs(dy)>.025f)return dy<0?UP:DOWN;
             return 0;
         }
-        if(in(x/w,y/h,.87f,.285f,.065f,.075f))return H; // Y
-        if(in(x/w,y/h,.80f,.405f,.065f,.075f))return Q; // X
-        if(in(x/w,y/h,.94f,.405f,.065f,.075f))return S; // B
-        if(in(x/w,y/h,.87f,.525f,.065f,.075f))return A; // A
+        if(in(x/w,y/h,.87f,.385f,.065f,.075f))return H; // Y
+        if(in(x/w,y/h,.80f,.505f,.065f,.075f))return Q; // X
+        if(in(x/w,y/h,.94f,.505f,.065f,.075f))return S; // B
+        if(in(x/w,y/h,.87f,.625f,.065f,.075f))return A; // A
         if(in(x/w,y/h,.5f,.90f,.15f,.09f))return ENTER; // START
         return 0;
     }
