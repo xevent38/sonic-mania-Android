@@ -139,7 +139,7 @@ egl = egl_cpp.read_text()
 
 if "#include <atomic>" not in egl:
     chrono_include = "#include <chrono>"
-    if egl.count(chrono_include) != 1:
+    if egl.count(chrono_include) < 1:
         raise SystemExit("Could not safely add atomic include to EGLRenderDevice.cpp")
     egl = egl.replace(chrono_include, chrono_include + "\n#include <atomic>", 1)
 
