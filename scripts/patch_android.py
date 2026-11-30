@@ -167,7 +167,7 @@ fps_update = """            RenderDevice::FlipScreen();
             const auto androidFpsNow = std::chrono::steady_clock::now();
             const auto androidFpsElapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                     androidFpsNow - androidFpsWindowStart).count();
-            if (androidFpsElapsed >= 500) {
+            if (androidFpsElapsed >= 250) {
                 androidFPSValue.store(
                         static_cast<int>((androidFpsWindowFrames * 1000 + androidFpsElapsed / 2) / androidFpsElapsed),
                         std::memory_order_relaxed);
