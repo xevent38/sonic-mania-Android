@@ -90,11 +90,11 @@ public final class VirtualControlsView extends View {
         if (fpsEnabled) pill(c,w*.855f,h*.045f,w*.25f,h*.06f,"FPS: "+fpsValue);
         pill(c,w*.855f,h*.135f,w*.25f,h*.06f,fpsEnabled?"FPS ON":"FPS OFF");
 
-        // Keep the classic touch layout on the left: ABXY above the larger D-pad.
-        float faceR=r*.88f, faceX=w*.14f;
+        // Restore ABXY to the original right-side cluster; D-pad remains on the left.
+        float faceR=r*.88f, faceX=w*.87f;
         circle(c,faceX,h*.285f,faceR,"Y",0xbbf5d86a);
-        circle(c,w*.055f,h*.405f,faceR,"X",0xbb6aa7ee);
-        circle(c,w*.225f,h*.405f,faceR,"B",0xbbdf7777);
+        circle(c,w*.80f,h*.405f,faceR,"X",0xbb6aa7ee);
+        circle(c,w*.94f,h*.405f,faceR,"B",0xbbdf7777);
         circle(c,faceX,h*.525f,faceR,"A",0xbb79c98a);
 
         // Keep the original START control mapped to Enter.
@@ -128,10 +128,10 @@ public final class VirtualControlsView extends View {
             if(Math.abs(dy)>.025f)return dy<0?UP:DOWN;
             return 0;
         }
-        if(in(x/w,y/h,.14f,.285f,.065f,.075f))return H; // Y
-        if(in(x/w,y/h,.055f,.405f,.065f,.075f))return Q; // X
-        if(in(x/w,y/h,.225f,.405f,.065f,.075f))return S; // B
-        if(in(x/w,y/h,.14f,.525f,.065f,.075f))return A; // A
+        if(in(x/w,y/h,.87f,.285f,.065f,.075f))return H; // Y
+        if(in(x/w,y/h,.80f,.405f,.065f,.075f))return Q; // X
+        if(in(x/w,y/h,.94f,.405f,.065f,.075f))return S; // B
+        if(in(x/w,y/h,.87f,.525f,.065f,.075f))return A; // A
         if(in(x/w,y/h,.5f,.90f,.15f,.09f))return ENTER; // START
         return 0;
     }
