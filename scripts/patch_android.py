@@ -141,7 +141,7 @@ if "#include <atomic>" not in egl:
     chrono_include = "#include <chrono>"
     if egl.count(chrono_include) != 1:
         raise SystemExit("Could not safely add atomic include to EGLRenderDevice.cpp")
-    egl = egl.replace(chrono_include, chrono_include + "\\n#include <atomic>", 1)
+    egl = egl.replace(chrono_include, chrono_include + "\n#include <atomic>", 1)
 
 fps_globals = """using FramePeriod = std::chrono::duration<double, std::ratio<1, 60>>;
 FramePeriod targetFreq;
