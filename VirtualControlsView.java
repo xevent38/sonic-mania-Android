@@ -32,7 +32,7 @@ public final class VirtualControlsView extends View {
                 catch (UnsatisfiedLinkError ignored) { fpsValue=0; }
             }
             postInvalidate();
-            fpsHandler.postDelayed(this,250);
+            fpsHandler.postDelayed(this,100);
         }
     };
     private final Handler modsHandler=new Handler(Looper.getMainLooper());
