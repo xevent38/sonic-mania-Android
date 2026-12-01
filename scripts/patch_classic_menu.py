@@ -181,6 +181,7 @@ if "androidRequestedFPS" not in cpp:
     cpp = replace_once(cpp, "std::atomic<int> androidFPSValue{0};",
         """std::atomic<int> androidFPSValue{0};
 std::atomic<int> androidRequestedFPS{60};
+std::atomic<int> androidRequestedShader{2};
 std::atomic<bool> androidMenuPauseRequested{true};
 std::atomic<float> androidMenuMusicVolume{0.70f};
 std::atomic<float> androidMenuSfxVolume{0.80f};
@@ -203,7 +204,7 @@ extern "C" JNIEXPORT void JNICALL jnifunc(nativeSetPaused, RSDK, jboolean paused
 extern "C" JNIEXPORT void JNICALL jnifunc(nativeSetVideoOptions, RSDK, jboolean crt, jboolean smooth)
 {
     // RSDKv5 built-in shaders: 0=None, 1=Clean, 2=CRT-Yeetron.
-    videoSettings.shaderID = crt == JNI_TRUE ? 2 : (smooth == JNI_TRUE ? 1 : 0);
+    androidRequestedShader.store(crt == JNI_TRUE ? 2 : (smooth == JNI_TRUE ? 1 : 0), std::memory_order_relaxed);
 }
 
 extern "C" JNIEXPORT void JNICALL jnifunc(nativeSetAudioVolumes, RSDK, jint music, jint sfx)
@@ -271,10 +272,10 @@ helper_h.write_text(header, encoding="utf-8")
 # 4) Make the FPS limit alter the real RSDK render loop pacing.
 egl_cpp = project / "RSDKv5/RSDK/Graphics/EGL/EGLRenderDevice.cpp"
 egl = egl_cpp.read_text(encoding="utf-8")
-if "extern std::atomic<int> androidRequestedFPS;" not in egl:
+if "extern std::atomic<int> androidRequestedShader;" not in egl:
     egl = replace_once(egl, "extern std::atomic<int> androidFPSValue;",
-        "extern std::atomic<int> androidFPSValue;\nextern std::atomic<int> androidRequestedFPS;",
-        "EGL FPS cap atomic")
+        "extern std::atomic<int> androidFPSValue;\nextern std::atomic<int> androidRequestedFPS;\nextern std::atomic<int> androidRequestedShader;",
+        "EGL FPS and shader atomics")
 old_cap = """bool RenderDevice::CheckFPSCap() {
 #if RETRO_PLATFORM == RETRO_ANDROID
     if (lastFrame + targetFreq < std::chrono::steady_clock::now())"""
@@ -291,6 +292,29 @@ new_cap = """bool RenderDevice::CheckFPSCap() {
     }
     if (lastFrame + targetFreq < std::chrono::steady_clock::now())"""
 egl = replace_once(egl, old_cap, new_cap, "live Android FPS cap")
+
+flip_old = """void RenderDevice::FlipScreen()
+{
+    if (!isInitialized)
+        return;
+
+    if (lastShaderID != videoSettings.shaderID) {"""
+flip_new = """void RenderDevice::FlipScreen()
+{
+    if (!isInitialized)
+        return;
+
+#if RETRO_PLATFORM == RETRO_ANDROID
+    static int appliedMenuShader = -1;
+    const int requestedMenuShader = androidRequestedShader.load(std::memory_order_relaxed);
+    if (requestedMenuShader != appliedMenuShader && requestedMenuShader >= 0 && requestedMenuShader < shaderCount) {
+        videoSettings.shaderID = requestedMenuShader;
+        appliedMenuShader = requestedMenuShader;
+    }
+#endif
+
+    if (lastShaderID != videoSettings.shaderID) {"""
+egl = replace_once(egl, flip_old, flip_new, "render-thread graphics shader options")
 egl_cpp.write_text(egl, encoding="utf-8")
 
 # 5) Apply the menu pause on the engine thread (including pausing audio).
