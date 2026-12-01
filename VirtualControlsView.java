@@ -21,6 +21,7 @@ public final class VirtualControlsView extends View {
     private final Map<Integer,Integer> pointerKeys=new HashMap<>();
     private final Map<Integer,Integer> keyCounts=new HashMap<>();
     private int modsPointer=-1;
+    private int menuPointer=-1;
     private int fpsPointer=-1;
     private boolean fpsEnabled=true;
     private int fpsValue=0;
@@ -37,6 +38,16 @@ public final class VirtualControlsView extends View {
     };
     private final Handler modsHandler=new Handler(Looper.getMainLooper());
     private final Runnable releaseEscape=()->RSDK.nativeOnVirtualKey(0x1B,false);
+
+    public void setFpsEnabled(boolean enabled) {
+        fpsEnabled=enabled;
+        if (!enabled) fpsValue=0;
+        else {
+            try { fpsValue=RSDK.nativeGetFPS(); }
+            catch (UnsatisfiedLinkError ignored) { fpsValue=0; }
+        }
+        postInvalidate();
+    }
 
     public VirtualControlsView(Context context) {
         super(context);
@@ -76,6 +87,15 @@ public final class VirtualControlsView extends View {
         c.drawRoundRect(dx-r*.40f,dy-r*1.9f,dx+r*.40f,dy+r*1.9f,r*.16f,r*.16f,paint);
         c.drawRoundRect(dx-r*1.9f,dy-r*.40f,dx+r*1.9f,dy+r*.40f,r*.16f,r*.16f,paint);
         paint.setColor(0xccffffff); c.drawCircle(dx,dy,r*.38f,paint);
+
+        // MENU opens the integrated ClassicMania pause/options screen.
+        modsPaint.setColor(0xcc101080);
+        c.drawRoundRect(w*.055f,h*.025f,w*.245f,h*.095f,14,14,modsPaint);
+        modsPaint.setColor(Color.WHITE);
+        modsPaint.setTextAlign(Paint.Align.CENTER);
+        modsPaint.setTypeface(Typeface.create(Typeface.DEFAULT,Typeface.BOLD));
+        modsPaint.setTextSize(Math.max(18,u()*.032f));
+        c.drawText("MENU",w*.15f,h*.071f,modsPaint);
 
         // Dedicated MODS button opens the engine's native Retro Engine Dev Menu.
         modsPaint.setColor(0xcc101080);
@@ -142,6 +162,11 @@ public final class VirtualControlsView extends View {
         int action=e.getActionMasked(),index=e.getActionIndex();
         if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
             float tx=e.getX(index),ty=e.getY(index);
+            if(tx>getWidth()*.045f&&tx<getWidth()*.255f&&ty<getHeight()*.11f){
+                menuPointer=e.getPointerId(index);
+                if(getContext() instanceof RSDK) ((RSDK)getContext()).toggleClassicMenu();
+                return true;
+            }
             if(tx>getWidth()*.735f&&tx<getWidth()*.975f&&ty>getHeight()*.09f&&ty<getHeight()*.18f){
                 fpsPointer=e.getPointerId(index);
                 fpsEnabled=!fpsEnabled;
@@ -165,7 +190,8 @@ public final class VirtualControlsView extends View {
         }
         if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
             int id=e.getPointerId(index);
-            if(id==fpsPointer){fpsPointer=-1;}
+            if(id==menuPointer){menuPointer=-1;}
+            else if(id==fpsPointer){fpsPointer=-1;}
             else if(id==modsPointer){modsHandler.removeCallbacks(releaseEscape);RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
             else setPointerKey(id,0);
             return true;
@@ -174,6 +200,7 @@ public final class VirtualControlsView extends View {
             for(Integer id:new HashMap<>(pointerKeys).keySet())setPointerKey(id,0);
             if(modsPointer!=-1){modsHandler.removeCallbacks(releaseEscape);RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
             fpsPointer=-1;
+            menuPointer=-1;
             return true;
         }
         return true;
