@@ -76,8 +76,7 @@ overlay_new = """        virtualControlsView = new VirtualControlsView(this);
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));"""
 source = replace_once(source, overlay_old, overlay_new, "RSDK in-game menu overlay")
 
-native_decls = """    public static native int nativeGetFPS();
-    public static native void nativeSetFpsCap(int fps);
+native_decls = """    public static native void nativeSetFpsCap(int fps);
     public static native void nativeSetPaused(boolean paused);
     public static native void nativeSetVideoOptions(boolean crt, boolean smooth);
     public static native void nativeSetAudioVolumes(int music, int sfx);
@@ -325,22 +324,22 @@ extern std::atomic<float> androidMenuMusicVolume;
 extern std::atomic<float> androidMenuSfxVolume;
 #endif
 """, "native audio slider declarations")
+
 sfx_anchor = "                float volL = channel->volume, volR = channel->volume;"
-sfx_replacement = """#if RETRO_PLATFORM == RETRO_ANDROID
-                const float menuSfxVolume = androidMenuSfxVolume.load(std::memory_order_relaxed);
-                float volL = channel->volume * menuSfxVolume, volR = channel->volume * menuSfxVolume;
-#else
-                float volL = channel->volume, volR = channel->volume;
-#endif"""
-audio = replace_once(audio, sfx_anchor, sfx_replacement, "SFX mixer volume")
-music_anchor = "                float volL = channel->volume, volR = channel->volume;"
-music_replacement = """#if RETRO_PLATFORM == RETRO_ANDROID
-                const float menuMusicVolume = androidMenuMusicVolume.load(std::memory_order_relaxed);
-                float volL = channel->volume * menuMusicVolume, volR = channel->volume * menuMusicVolume;
-#else
-                float volL = channel->volume, volR = channel->volume;
-#endif"""
-audio = replace_once(audio, music_anchor, music_replacement, "music mixer volume")
+sfx_replacement = """                float menuSfxScale = 1.0f;
+#if RETRO_PLATFORM == RETRO_ANDROID
+                menuSfxScale = androidMenuSfxVolume.load(std::memory_order_relaxed);
+#endif
+                float volL = channel->volume * menuSfxScale, volR = channel->volume * menuSfxScale;"""
+music_replacement = """                float menuMusicScale = 1.0f;
+#if RETRO_PLATFORM == RETRO_ANDROID
+                menuMusicScale = androidMenuMusicVolume.load(std::memory_order_relaxed);
+#endif
+                float volL = channel->volume * menuMusicScale, volR = channel->volume * menuMusicScale;"""
+if "menuSfxScale" not in audio:
+    audio = replace_once(audio, sfx_anchor, sfx_replacement, "SFX mixer volume")
+if "menuMusicScale" not in audio:
+    audio = replace_once(audio, sfx_anchor, music_replacement, "music mixer volume")
 audio_cpp.write_text(audio, encoding="utf-8")
 
 print("ClassicMania menu and native settings bridge injected successfully.")
