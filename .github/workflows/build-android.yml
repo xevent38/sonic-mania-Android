@@ -8,6 +8,8 @@ on:
     paths:
       - ".github/workflows/build-android.yml"
       - "scripts/patch_android.py"
+      - "scripts/patch_classic_menu.py"
+      - "assets/mania_menu.html"
       - "TouchModInstaller.java"
       - "VirtualControlsView.java"
       - "assets/xbox_touch.png.b64"
@@ -99,6 +101,7 @@ jobs:
           mkdir -p "$ANDROID_PROJECT/android/app/src/main/assets/UltrawideMania"
           cp -a "$RUNNER_TEMP/sonicmania/RSDKv5-Example-Mods/UltrawideMania/build/." "$ANDROID_PROJECT/android/app/src/main/assets/UltrawideMania/"
           python3 "$GITHUB_WORKSPACE/scripts/patch_android.py" "$ANDROID_PROJECT"
+          python3 "$GITHUB_WORKSPACE/scripts/patch_classic_menu.py" "$ANDROID_PROJECT"
 
       - name: Create temporary signing key
         working-directory: ${{ runner.temp }}/sonicmania/RSDKv5-Decompilation
