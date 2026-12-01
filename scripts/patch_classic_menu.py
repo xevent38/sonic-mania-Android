@@ -337,9 +337,13 @@ music_replacement = """                float menuMusicScale = 1.0f;
 #endif
                 float volL = channel->volume * menuMusicScale, volR = channel->volume * menuMusicScale;"""
 if "menuSfxScale" not in audio:
-    audio = replace_once(audio, sfx_anchor, sfx_replacement, "SFX mixer volume")
+    if audio.count(sfx_anchor) != 2:
+        raise SystemExit("Could not safely locate SFX and music mix volume points")
+    audio = audio.replace(sfx_anchor, sfx_replacement, 1)
 if "menuMusicScale" not in audio:
-    audio = replace_once(audio, sfx_anchor, music_replacement, "music mixer volume")
+    if audio.count(sfx_anchor) != 1:
+        raise SystemExit("Could not safely locate music mix volume point")
+    audio = audio.replace(sfx_anchor, music_replacement, 1)
 audio_cpp.write_text(audio, encoding="utf-8")
 
 print("ClassicMania menu and native settings bridge injected successfully.")
