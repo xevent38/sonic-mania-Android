@@ -285,6 +285,9 @@ new_cap = """bool RenderDevice::CheckFPSCap() {
     if (requestedFPS != appliedFPS) {
         appliedFPS = requestedFPS;
         targetFreq = requestedFPS > 0 ? FramePeriod{60.0 / static_cast<double>(requestedFPS)} : FramePeriod{0};
+        const int64_t swapIntervalNS = requestedFPS > 0 ? (1000000000LL / requestedFPS) : 0LL;
+        SwappyGL_setSwapIntervalNS(swapIntervalNS);
+        SwappyGL_setMaxAutoSwapIntervalNS(swapIntervalNS);
     }
     if (lastFrame + targetFreq < std::chrono::steady_clock::now())"""
 egl = replace_once(egl, old_cap, new_cap, "live Android FPS cap")
