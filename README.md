@@ -1,38 +1,46 @@
 # Sonic Mania Android
 
-Projeto de preparação para compilar a decompilação comunitária de Sonic Mania para Android usando o motor RSDKv5.
+Port Android baseado na decompilação comunitária de Sonic Mania e no motor nativo RSDKv5.
 
-## Estado atual
+## Integração ClassicMania
 
-- Repositório privado do proprietário.
-- Ainda não contém código-fonte do motor nem um APK compilado.
-- O APK Android não é distribuído pronto pelo projeto upstream; a documentação atual descreve uma compilação Android pelo projeto Android/NDK.
-- Este repositório guarda somente scripts, documentação e configurações próprias. Não envie aqui executáveis, DLLs, nem o datapack original do jogo.
+A interface ClassicMania é carregada localmente em um Android WebView transparente sobre a superfície nativa do RSDKv5. O menu não substitui o jogo por um canvas ou simulador: **Jogar** libera o motor real, que continua responsável pela lógica e renderização de Sonic Mania.
+
+- Menu inicial: Jogar, Opções e Créditos.
+- Menu de pausa: Continuar, Opções e Voltar ao menu inicial.
+- Navegação por toque, teclado e Gamepad API do WebView; gameplay segue usando a entrada nativa do RSDK/Paddleboat.
+- Botão MENU nos controles virtuais; MODS e START são preservados.
+- Configurações da interface guardadas em `localStorage` do WebView.
+
+## Opções ligadas ao motor nativo
+
+- Contador FPS: leitura da ponte JNI `nativeGetFPS()`, baseada em trocas de buffer EGL/Swappy concluídas, não na animação do navegador.
+- Limite FPS: ajusta o pacing do loop RSDK e o intervalo de troca Swappy (30, 60, 120 ou livre).
+- CRT e suavização: selecionam shaders RSDK no thread de renderização.
+- Música e efeitos: escalas separadas no mixer de áudio nativo.
+- Controles: remapeamento das teclas físicas do Android para as ações do jogo.
+- Tamanho do xadrez: altera o padrão visual do menu; não altera a resolução interna do jogo.
+
+O menu de pausa usa o estado de pausa do motor e pausa os canais de áudio. O contador de FPS na tela de jogo vem do renderizador nativo.
+
+## Estado da compilação
+
+A compilação Android **#69** concluiu com sucesso no GitHub Actions e publicou um APK no Release privado. A compilação **#70** contém a revisão para aplicar shaders somente no thread de renderização e está sendo validada separadamente. Uma compilação bem-sucedida não substitui teste manual no aparelho; FPS observado e compatibilidade dependem do dispositivo.
 
 ## Base técnica
 
-Projeto upstream: https://github.com/RSDKModding/Sonic-Mania-Decompilation
+- RSDKv5: https://github.com/RSDKModding/RSDKv5-Decompilation
+- Sonic Mania Decompilation: https://github.com/RSDKModding/Sonic-Mania-Decompilation
+- Guia de compilação: https://rsdkmodding.com/Guides/RSDKv5/Decompilation/Building/
 
-Guia de compilação: https://rsdkmodding.com/Guides/RSDKv5/Decompilation/Building/
-
-O projeto upstream depende de submódulos. A clonagem deve ser recursiva; baixar somente o ZIP não inclui os submódulos necessários.
+O workflow baixa o motor, o jogo e os submódulos durante a compilação. O código-fonte upstream não é copiado para este repositório.
 
 ## Dados do jogo
 
-Use apenas um `Data.rsdk` obtido de uma cópia legítima sua, no dispositivo. Não faça commit nem upload do arquivo para este repositório. A decompilação não é compatível com o datapack da versão Netflix Games.
+Use apenas um `Data.rsdk` obtido de uma cópia legítima sua, no dispositivo. Não faça commit nem upload do datapack original para este repositório. A decompilação não é compatível com o datapack da versão Netflix Games.
 
-## Recursos planejados
+## Build
 
-- Gerenciador de mods compatíveis.
-- Contador de FPS do jogo.
-- Perfil inicial de desempenho para aparelho com 8 GB de RAM; FPS real depende de CPU/GPU e do motor.
+O workflow `.github/workflows/build-android.yml` prepara Android SDK/NDK, aplica os scripts de integração e compila APKs para `arm64-v8a` e `armeabi-v7a`. O APK é publicado nos Releases privados quando o job conclui com sucesso.
 
-## Próximos passos técnicos
-
-1. Integrar o código upstream e seus submódulos respeitando as licenças.
-2. Preparar as dependências Android exigidas pelo RSDKv5 (incluindo libogg e libtheora).
-3. Configurar o projeto Android/NDK e validar a compilação em CI.
-4. Integrar o datapack localmente no aparelho sem armazená-lo no GitHub.
-5. Implementar e testar controles, mods e medição de FPS no motor real.
-
-**Não considere este repositório um APK pronto.** Só marque uma versão como instalável depois de uma compilação Android bem-sucedida e teste em dispositivo.
+**Ainda é necessário instalar e testar no Android para confirmar o comportamento em execução real.**
