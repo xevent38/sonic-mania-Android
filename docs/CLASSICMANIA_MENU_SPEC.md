@@ -1,77 +1,42 @@
-# Especificação do menu ClassicMania
+# Menu ClassicMania — integração Android
 
-## Objetivo
+## Como está integrado
 
-Preparar a integração de um menu retrô de plataforma 2D dos anos 90 ao port Android de Sonic Mania, preservando o jogo executado pelo motor real RSDKv5.
+A interface enviada em HTML/CSS/JavaScript foi adicionada como `assets/mania_menu.html`. O workflow a copia para os assets do projeto Android upstream. O aplicativo a exibe em um WebView transparente sobre a superfície de jogo do RSDKv5.
 
-## Menu inicial
+O jogo continua sendo executado pelo motor nativo C++/Android. A função `startGame()` não cria um canvas substituto: chama a ponte Android para despausar o RSDK e ocultar o WebView. O botão MENU nos controles virtuais reabre a tela de pausa.
 
-- **Jogar**: entrar na execução do jogo.
-- **Opções**: abrir as configurações.
-- **Créditos**: mostrar os créditos.
-- Orientação de navegação: setas para escolher, Enter para confirmar, Esc para voltar; mouse e toque também devem funcionar.
+## Telas
 
-## Opções
+- Menu inicial: Jogar, Opções e Créditos.
+- Opções com abas Gráficos, Controles e Áudio.
+- Pausa: Continuar, Opções e Voltar ao menu inicial.
+- Navegação por toque, teclado e Gamepad API do WebView.
 
-A tela de opções deve ter três abas:
+O visual mantém o fundo xadrez animado, faixas diagonais, botões inclinados e filtro de linhas CRT. A fonte externa foi removida para que o menu funcione offline.
 
-### Gráficos
+## Integrações nativas
 
-- Contador de FPS, com opção de ligar/desligar.
-- Limite de FPS que controle a cadência real do motor.
-- Filtro CRT aplicado à imagem renderizada.
-- Tamanho do pixel.
-- Suavização.
-- Tela cheia.
+- **FPS:** `AndroidGame.getFPS()` consulta JNI `nativeGetFPS()`. A medição vem das trocas EGL/Swappy concluídas no renderizador Android; não é o FPS do WebView. A sobreposição `VirtualControlsView` exibe o valor também durante o gameplay.
+- **Limite de FPS:** altera `RenderDevice::CheckFPSCap()`/pacing e o intervalo Swappy do RSDK.
+- **CRT/suavização:** seleciona os shaders nativos RSDK no thread de renderização.
+- **Pausa:** sinaliza o loop RSDK para definir `engine.hardPause` e pausar/retomar áudio.
+- **Áudio:** música/streams e efeitos são escalados separadamente no mixer nativo.
+- **Controles:** a ponte grava remapeamentos e os aplica às teclas do teclado Android.
 
-### Controles
+O jogo já tinha suporte nativo a gamepad via Paddleboat/RSDK; o menu usa a Gamepad API do WebView para navegação quando o Android WebView expõe o controle.
 
-- Remapeamento das teclas de jogo.
-- Navegação e confirmação por teclado, mouse, toque e controle.
+## Opções com escopo visual do menu
 
-### Áudio
+A opção “Tamanho do xadrez” altera o tamanho dos quadrados do fundo do menu. Ela não muda a resolução interna nem a escala de pixels do jogo. O Android permanece em tela cheia imersiva, como no host original.
 
-- Volume da música.
-- Volume dos efeitos sonoros.
+## Arquivos alterados/adicionados
 
-## Pausa durante o jogo
+- `assets/mania_menu.html`: interface e navegação do menu.
+- `VirtualControlsView.java`: botão MENU e contador FPS nativo, preservando MODS e START.
+- `scripts/patch_classic_menu.py`: injeta o WebView e a ponte Java/JNI/C++ no RSDKv5 obtido pelo workflow.
+- `.github/workflows/build-android.yml`: executa o novo script após o patch Android existente.
 
-O menu de pausa deve reutilizar o visual do menu principal e oferecer:
+## Verificação
 
-- Continuar.
-- Opções.
-- Voltar ao menu inicial.
-
-A pausa precisa suspender a simulação do jogo de verdade, não apenas desenhar uma tela sobre o jogo.
-
-## Controles e gamepad
-
-- Gamepad: D-pad ou analógico para navegar e jogar.
-- Celular: botões virtuais na tela.
-- Teclado, mouse e toque também devem funcionar.
-- As teclas remapeadas devem chegar ao jogador no motor do jogo.
-
-## Identidade visual
-
-- Fundo xadrez animado.
-- Faixas diagonais.
-- Botões inclinados.
-- Arte e código originais, sem copiar assets protegidos de terceiros.
-
-## Persistência
-
-As configurações devem permanecer salvas entre execuções. A proposta original menciona `localStorage`; no app Android nativo, a persistência deverá usar armazenamento compatível com o aplicativo (por exemplo, preferências Android), a menos que a interface seja executada em um WebView.
-
-## Integração técnica — estado verificado em 2026-12-01
-
-O repositório `xevent38/sonic-mania-Android` é uma configuração de build para Android que baixa durante o workflow o código do RSDKv5 e de Sonic Mania. O README informa que o motor não está versionado neste repositório e que o APK ainda depende de uma compilação Android válida.
-
-O host Android usa `org.rems.rsdkv5.RSDK`, que estende `GameActivity` e cria um `InputEnabledSurfaceView` para a renderização nativa. Os arquivos `VirtualControlsView.java` e `TouchModInstaller.java` são injetados no projeto upstream pelo script `scripts/patch_android.py`.
-
-Por isso, um `<canvas>` HTML/JavaScript separado não substitui o renderizador do Sonic Mania. Para integrar uma interface HTML, seria necessário incorporá-la explicitamente ao app (por exemplo, em um WebView) e conectar seus comandos às APIs nativas do motor. As opções de FPS, CRT, suavização, pausa, remapeamento e áudio precisam alterar o motor real; não basta mudar apenas a aparência da interface.
-
-## Material recebido e pendências
-
-O arquivo `Mania Menu.md` recebido nesta conversa contém somente os textos “FPS 0”, o título “EDIÇÃO CLÁSSICAMANIA MENU”, as instruções de navegação, os títulos “Opções” e “Créditos”, os créditos e “Carregando…”. Ele não contém o HTML, CSS ou JavaScript descrito na solicitação.
-
-**Este documento registra a especificação; não representa uma implementação funcional do menu no APK.** A integração no jogo depende do código-fonte efetivo do menu e da ligação das opções às APIs do motor RSDKv5.
+O build de CI #69 compilou e publicou o APK. O build #70 valida a revisão que aplica o shader no próprio thread de renderização. Ainda é necessário testar a instalação e o comportamento real em um aparelho Android; o sucesso do Gradle não comprova o funcionamento em todos os dispositivos.
