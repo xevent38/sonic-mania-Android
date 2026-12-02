@@ -103,7 +103,7 @@ public final class VirtualControlsView extends View {
     }
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);
-        float w=getWidth(),h=getHeight(),r=u()*.06f,dx=w*.14f,dy=h*.615f;
+        float w=getWidth(),h=getHeight(),r=u()*.072f,dx=w*.14f,dy=h*.715f;
         paint.setColor(0x77505050); c.drawCircle(dx,dy,r*2.15f,paint);
         paint.setColor(0xbbeeeeee);
         c.drawRoundRect(dx-r*.40f,dy-r*1.9f,dx+r*.40f,dy+r*1.9f,r*.16f,r*.16f,paint);
@@ -122,21 +122,21 @@ public final class VirtualControlsView extends View {
         // The frame-rate badge stays in the upper-left corner during gameplay.
         fpsBadge(c,w,h);
         // A small independent toggle is retained on the upper-right side.
-        pill(c,w*.855f,h*.135f,w*.20f,h*.052f,fpsEnabled?"FPS ON":"FPS OFF");
+        pill(c,w*.855f,h*.135f,w*.22f,h*.065f,fpsEnabled?"FPS ON":"FPS OFF");
 
         // Shoulder buttons from the reference layout.
-        pill(c,w*.70f,h*.38f,w*.18f,h*.06f,"LB");
-        pill(c,w*.96f,h*.38f,w*.18f,h*.06f,"RB");
+        pill(c,w*.70f,h*.405f,w*.21f,h*.078f,"LB");
+        pill(c,w*.96f,h*.405f,w*.21f,h*.078f,"RB");
 
         // ABXY cluster, spaced down the right side like the supplied screenshot.
-        float faceR=r*.88f, faceX=w*.84f;
-        circle(c,faceX,h*.475f,faceR,"Y",0xbbf5d86a);
-        circle(c,w*.74f,h*.595f,faceR,"X",0xbb6aa7ee);
-        circle(c,w*.94f,h*.595f,faceR,"B",0xbbdf7777);
-        circle(c,faceX,h*.715f,faceR,"A",0xbb79c98a);
+        float faceR=r*1.08f, faceX=w*.84f;
+        circle(c,faceX,h*.535f,faceR,"Y",0xbbf5d86a);
+        circle(c,w*.74f,h*.655f,faceR,"X",0xbb6aa7ee);
+        circle(c,w*.94f,h*.655f,faceR,"B",0xbbdf7777);
+        circle(c,faceX,h*.775f,faceR,"A",0xbb79c98a);
 
-        // START stays mapped to Enter, below ABXY.
-        pill(c,w*.84f,h*.79f,w*.24f,h*.03f,"START");
+        // START stays mapped to Enter, larger and lower below ABXY.
+        pill(c,w*.84f,h*.895f,w*.29f,h*.052f,"START");
     }
 
     private void pressKey(int key){
@@ -160,19 +160,19 @@ public final class VirtualControlsView extends View {
     private int hit(float x,float y){
         float w=getWidth(),h=getHeight();
         if(w<=0||h<=0)return 0;
-        float dx=x/w-.14f,dy=y/h-.615f;
-        if((dx*dx)/(.08f*.08f)+(dy*dy)/(.14f*.14f)<=1.0f){
-            if(Math.abs(dx)>.012f && Math.abs(dx)>Math.abs(dy)*.55f)return dx<0?LEFT:RIGHT;
-            if(Math.abs(dy)>.018f)return dy<0?UP:DOWN;
+        float dx=x/w-.14f,dy=y/h-.715f;
+        if((dx*dx)/(.10f*.10f)+(dy*dy)/(.17f*.17f)<=1.0f){
+            if(Math.abs(dx)>.014f && Math.abs(dx)>Math.abs(dy)*.55f)return dx<0?LEFT:RIGHT;
+            if(Math.abs(dy)>.022f)return dy<0?UP:DOWN;
             return 0;
         }
-        if(in(x/w,y/h,.70f,.38f,.09f,.045f))return C; // LB
-        if(in(x/w,y/h,.95f,.38f,.09f,.045f))return Z; // RB
-        if(in(x/w,y/h,.84f,.475f,.045f,.065f))return H; // Y
-        if(in(x/w,y/h,.74f,.595f,.045f,.065f))return Q; // X
-        if(in(x/w,y/h,.94f,.595f,.045f,.065f))return S; // B
-        if(in(x/w,y/h,.84f,.715f,.045f,.065f))return A; // A
-        if(in(x/w,y/h,.84f,.79f,.13f,.035f))return ENTER; // START
+        if(in(x/w,y/h,.70f,.405f,.105f,.055f))return C; // LB
+        if(in(x/w,y/h,.96f,.405f,.105f,.055f))return Z; // RB
+        if(in(x/w,y/h,.84f,.535f,.065f,.085f))return H; // Y
+        if(in(x/w,y/h,.74f,.655f,.065f,.085f))return Q; // X
+        if(in(x/w,y/h,.94f,.655f,.065f,.085f))return S; // B
+        if(in(x/w,y/h,.84f,.775f,.065f,.085f))return A; // A
+        if(in(x/w,y/h,.84f,.895f,.16f,.045f))return ENTER; // START
         return 0;
     }
     private boolean in(float x,float y,float cx,float cy,float rx,float ry){
