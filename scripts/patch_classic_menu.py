@@ -207,7 +207,15 @@ if "nativeSetFpsCap" not in rsdk_source:
 apply_settings = """
     private void applyClassicSettings() {
         SharedPreferences prefs = getSharedPreferences("classicmania_options", MODE_PRIVATE);
-        nativeSetFpsCap(prefs.getInt("fpsLimit", 60));
+        int requestedDisplayRate = prefs.getInt("fpsLimit", 60);
+        // RSDK advances game logic inside its 60 Hz loop; do not accelerate physics.
+        nativeSetFpsCap(60);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            android.view.WindowManager.LayoutParams windowParams = getWindow().getAttributes();
+            windowParams.preferredRefreshRate = requestedDisplayRate > 0
+                    ? (float) requestedDisplayRate : 0.0f;
+            getWindow().setAttributes(windowParams);
+        }
         nativeSetVideoOptions(prefs.getBoolean("crt", true), prefs.getBoolean("smooth", true));
         nativeSetAudioVolumes(prefs.getInt("music", 70), prefs.getInt("sfx", 80));
         int[] defaults = {0x26, 0x28, 0x25, 0x27, 0x5A, 0x58, 0x0D};
@@ -359,28 +367,18 @@ helper_h.write_text(header, encoding="utf-8")
 # 6) Apply FPS cap and video filters in the actual RSDK renderer.
 egl_cpp = project / "RSDKv5/RSDK/Graphics/EGL/EGLRenderDevice.cpp"
 egl = egl_cpp.read_text(encoding="utf-8")
+android_helpers_include = '#include "../../../../dependencies/android/androidHelpers.hpp"'
+if android_helpers_include not in egl:
+    egl = replace_once(egl, "#include <chrono>",
+        "#include <chrono>\\n#if RETRO_PLATFORM == RETRO_ANDROID\\n" + android_helpers_include + "\\n#endif",
+        "Android JNI and Swappy include")
 if "extern std::atomic<int> androidRequestedShader;" not in egl:
     egl = replace_once(egl, "extern std::atomic<int> androidFPSValue;",
         "extern std::atomic<int> androidFPSValue;\nextern std::atomic<int> androidRequestedFPS;\nextern std::atomic<int> androidRequestedShader;",
         "EGL settings atomics")
 
-old_cap = """bool RenderDevice::CheckFPSCap() {
-#if RETRO_PLATFORM == RETRO_ANDROID
-    if (lastFrame + targetFreq < std::chrono::steady_clock::now())"""
-new_cap = """bool RenderDevice::CheckFPSCap() {
-#if RETRO_PLATFORM == RETRO_ANDROID
-    static int appliedFPS = 60;
-    const int requestedFPS = androidRequestedFPS.load(std::memory_order_relaxed);
-    if (requestedFPS != appliedFPS) {
-        appliedFPS = requestedFPS;
-        targetFreq = requestedFPS > 0 ? FramePeriod{60.0 / static_cast<double>(requestedFPS)} : FramePeriod{0};
-        const auto swapIntervalNS = requestedFPS > 0 ? (1000000000LL / requestedFPS) : 0LL;
-        SwappyGL_setSwapIntervalNS(swapIntervalNS);
-        SwappyGL_setMaxAutoSwapIntervalNS(swapIntervalNS);
-    }
-    if (lastFrame + targetFreq < std::chrono::steady_clock::now())"""
-egl = replace_once(egl, old_cap, new_cap, "live Android FPS limit")
-
+# Keep RSDK's game-update loop at its native 60 ticks. The chosen 60/90/120
+# value is applied as an Android display refresh preference, not a faster simulation.
 flip_old = """void RenderDevice::FlipScreen()
 {
     if (!isInitialized)
@@ -403,6 +401,27 @@ flip_new = """void RenderDevice::FlipScreen()
 
     if (lastShaderID != videoSettings.shaderID) {"""
 egl = replace_once(egl, flip_old, flip_new, "render-thread video options")
+make_current_anchor = "    eglMakeCurrent(display, surface, surface, context);"
+make_current_code = """    eglMakeCurrent(display, surface, surface, context);
+#if RETRO_PLATFORM == RETRO_ANDROID
+    // Initialize Android Frame Pacing (the original code only called setters).
+    static bool androidSwappyInitialized = false;
+    JNISetup *androidJniSetup = GetJNISetup();
+    if (androidJniSetup && androidJniSetup->env && androidJniSetup->thiz) {
+        if (!androidSwappyInitialized) {
+            SwappyGL_init(androidJniSetup->env, androidJniSetup->thiz);
+            androidSwappyInitialized = true;
+        }
+        SwappyGL_setWindow(window);
+        SwappyGL_setAutoSwapInterval(false);
+        SwappyGL_setSwapIntervalNS(SWAPPY_SWAP_60FPS);
+        SwappyGL_setMaxAutoSwapIntervalNS(SWAPPY_SWAP_60FPS);
+    }
+#endif
+"""
+if make_current_code not in egl:
+    egl = replace_once(egl, make_current_anchor, make_current_code, "Swappy initialization")
+
 egl_cpp.write_text(egl, encoding="utf-8")
 
 # 7) Apply the separate Music and SFX sliders in the actual native audio mixer.

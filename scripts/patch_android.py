@@ -107,6 +107,14 @@ if "nativeOnVirtualKey" not in header:
     header = header.replace(touch_header, touch_header + "\n" + header_decl, 1)
     native_header.write_text(header)
 
+# Export nativeGetFPS with C linkage so JNI can resolve its unmangled name.
+fps_header_decl = 'extern "C" JNIEXPORT jint JNICALL jnifuncN(nativeGetFPS, RSDK);'
+if "nativeGetFPS" not in header:
+    if header.count(header_decl) != 1:
+        raise SystemExit("Could not safely declare nativeGetFPS JNI symbol")
+    header = header.replace(header_decl, header_decl + "\\n" + fps_header_decl, 1)
+    native_header.write_text(header)
+
 # Expose a thread-safe frame-rate value from the Android engine to Java.
 helper_cpp = android_project / "dependencies/android/androidHelpers.cpp"
 cpp = helper_cpp.read_text()
@@ -156,6 +164,33 @@ if "androidFPSWindowFrames" not in egl:
         raise SystemExit("Could not safely locate Android EGL frame timing globals")
     egl = egl.replace(fps_globals, fps_globals_with_counter, 1)
 
+frame_counter_anchor = """#if RETRO_PLATFORM != RETRO_ANDROID
+    if (!eglSwapBuffers(display, surface)) {"""
+frame_counter_code = """#if RETRO_PLATFORM == RETRO_ANDROID
+    // androidFpsFrameTick: count each engine render frame before buffer swap.
+    const auto androidFpsNow = std::chrono::steady_clock::now();
+    if (androidFPSWindowStart.time_since_epoch().count() == 0) {
+        androidFPSWindowStart = androidFpsNow;
+        androidFPSWindowFrames = 0;
+    }
+    ++androidFPSWindowFrames;
+    const auto androidFpsElapsedNs = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            androidFpsNow - androidFPSWindowStart).count();
+    if (androidFpsElapsedNs >= 1000000000LL) {
+        androidFPSValue.store(static_cast<int>(
+                (static_cast<long long>(androidFPSWindowFrames) * 1000000000LL) / androidFpsElapsedNs),
+                std::memory_order_relaxed);
+        androidFPSWindowFrames = 0;
+        androidFPSWindowStart = androidFpsNow;
+    }
+#endif
+
+"""
+if "androidFpsFrameTick" not in egl:
+    if egl.count(frame_counter_anchor) != 1:
+        raise SystemExit("Could not safely locate FlipScreen frame counter insertion point")
+    egl = egl.replace(frame_counter_anchor, frame_counter_code + frame_counter_anchor, 1)
+
 swap_anchor = """#else
     if (!SwappyGL_swap(display, surface)) {
         if (SwappyGL_isEnabled()) {
@@ -165,36 +200,15 @@ swap_anchor = """#else
 #endif
 """
 swap_replacement = """#else
-    // SwappyGL_swap returns false when frame pacing is unavailable. In that
-    // case fall back to EGL directly so both presentation and FPS tracking work.
-    const bool androidSwappyActive = SwappyGL_isEnabled();
-    const bool androidFramePresented = androidSwappyActive
-            ? SwappyGL_swap(display, surface)
-            : (eglSwapBuffers(display, surface) == EGL_TRUE);
-    if (!androidFramePresented) {
-        PrintLog(PRINT_NORMAL, "[EGL] Failed to present frame: %d", eglGetError());
-    }
-    else {
-        const auto androidFpsNow = std::chrono::steady_clock::now();
-        if (androidFPSWindowStart.time_since_epoch().count() == 0) {
-            androidFPSWindowStart = androidFpsNow;
-            androidFPSWindowFrames = 0;
-        }
-        // Increment once for each frame successfully submitted to the display.
-        ++androidFPSWindowFrames;
-        const auto androidFpsElapsed = androidFpsNow - androidFPSWindowStart;
-        if (androidFpsElapsed >= std::chrono::seconds(1)) {
-            // A one-second bucket: 60 presented frames in this bucket displays 60 FPS.
-            androidFPSValue.store(androidFPSWindowFrames, std::memory_order_relaxed);
-            androidFPSWindowFrames = 0;
-            androidFPSWindowStart = androidFpsNow;
-        }
+    // SwappyGL_swap() performs eglSwapBuffers() even when frame pacing is unavailable.
+    if (!SwappyGL_swap(display, surface) && SwappyGL_isEnabled()) {
+        PrintLog(PRINT_NORMAL, "[EGL] Failed to swap buffers: %d", eglGetError());
     }
 #endif
 """
-if "androidFramePresented" not in egl:
-    if egl.count(swap_anchor) != 1:
-        raise SystemExit("Could not safely locate Android SwappyGL_swap call")
+if swap_anchor in egl:
     egl = egl.replace(swap_anchor, swap_replacement, 1)
+elif swap_replacement not in egl:
+    raise SystemExit("Could not safely locate Android SwappyGL_swap call")
 
 egl_cpp.write_text(egl)
