@@ -260,15 +260,10 @@ control_source = replace_once(control_source,
                 .getBoolean("fpsVisible",true);
         setLayerType(View.LAYER_TYPE_SOFTWARE,null);""",
     "restore FPS visibility on game startup")
-# The on-screen FPS button must use the same preference-writing method.
-control_source = replace_once(control_source,
-    """                fpsEnabled=!fpsEnabled;
-                if(!fpsEnabled) fpsValue=0;
-                postInvalidate();""",
-    """                setFpsEnabled(!fpsEnabled);
-                if(!fpsEnabled) fpsValue=0;
-                postInvalidate();""",
-    "FPS toggle preference persistence")
+# The in-game FPS toggle was removed. Visibility is controlled by the
+# pre-game menu and setFpsEnabled persists that preference on the Java view.
+if "putBoolean(\"fpsVisible\",enabled)" not in control_source:
+    raise SystemExit("VirtualControlsView must persist FPS visibility from the menu")
 ( java_dir / "VirtualControlsView.java").write_text(control_source, encoding="utf-8")
 
 # 5) Add the JNI settings bridge used by Launcher preferences.
