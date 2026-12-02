@@ -12,7 +12,7 @@ O menu é implementado integralmente em C++ no arquivo `ClassicMenuNative.cpp`: 
 - Navegação por toque, setas, Enter e Esc. A tela de créditos mostra a foto pública do GitHub e abre o perfil ao tocar nela.
 - O botão Jogar abre o seletor de pastas do Android na primeira vez. Selecione a pasta principal do Sonic Mania, onde fica `Data.rsdk`.
 - O app salva a pasta e a permissão de acesso do Android; não precisa escolher novamente a cada abertura. Só será solicitado de novo se a permissão for removida ou a pasta mudar.
-- Créditos: a tela HTML mostra o avatar público do GitHub de `xevent38`; tocar na foto abre o perfil e exibe “Feito com ChatGPT”.
+- Créditos: a tela C++ mostra o avatar público do GitHub de `xevent38`; tocar na foto abre o perfil e exibe “Feito com ChatGPT”.
 - O botão Jogar fecha a tela do menu e inicia o jogo nativo.
 - O menu não fica desenhado sobre a partida e não há menu de pausa sobre o jogo.
 
