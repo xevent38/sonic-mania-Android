@@ -15,7 +15,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--navy);color:var(
 #bands i:nth-child(2){top:12%;margin-top:70px;height:26px;background:var(--red)}
 #bands i:nth-child(3){bottom:8%;left:auto;right:-20%;background:var(--green);height:60px}
 #crt{position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);box-shadow:inset 0 0 120px rgba(0,0,0,.55)}
-#fps{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;z-index:60;background:#000b;color:var(--yellow);padding:4px 10px;font-size:14px;transform:skewX(-12deg)}
 .screen{position:fixed;inset:0;display:none;padding:5vh 6vw;z-index:5}
 .screen.on{display:block}
 h1{margin:0;font-size:clamp(40px,9vw,92px);font-style:italic;line-height:.9;color:var(--ink);text-shadow:5px 5px 0 var(--navy),9px 9px 0 var(--red)}
@@ -41,7 +40,7 @@ h2{margin:0 0 14px;font-size:clamp(28px,5vw,48px);font-style:italic;text-shadow:
 </head>
 <body>
 <div id="bg"></div><div id="bands"><i></i><i></i><i></i></div>
-<div id="fps">FPS --</div><div id="crt"></div>
+<div id="crt"></div>
 
 <section class="screen on" id="title">
   <h1><small>EDIÇÃO CLÁSSICA</small>MANIA<br>MENU</h1>
@@ -62,11 +61,6 @@ h2{margin:0 0 14px;font-size:clamp(28px,5vw,48px);font-style:italic;text-shadow:
   <div id="cmenu" style="margin-top:18px"></div>
 </section>
 
-<section class="screen" id="game">
-  <h2>JOGO PAUSADO</h2>
-  <div id="gmenu"></div>
-  <div class="hint">O jogo fica pausado de verdade enquanto este menu estiver aberto.</div>
-</section>
 
 <script>
 "use strict";
@@ -75,7 +69,7 @@ const DEF={fps:true,cap:60,crt:true,px:48,smooth:true,music:70,sfx:80,
  keys:{up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight",jump:"KeyZ",spin:"KeyX",pause:"Enter"}};
 let S=JSON.parse(JSON.stringify(DEF));
 try{const t=localStorage.getItem("mania-cfg");if(t){const o=JSON.parse(t);S={...S,...o,keys:{...S.keys,...(o.keys||{})}}}}catch(e){}
-let screen="title",idx={title:0,options:0,credits:0,game:0},tab=0,waiting=null,optionsReturn="title";
+let screen="title",idx={title:0,options:0,credits:0},tab=0,waiting=null,optionsReturn="title";
 let last=0,bx=0,by=0,lastNativeSettings="";
 const ACTIONS=["up","down","left","right","jump","spin","pause"];
 function keyToVK(code){
@@ -102,37 +96,21 @@ const save=()=>{try{localStorage.setItem("mania-cfg",JSON.stringify(S))}catch(e)
 let ac;function beep(f=660,d=.07){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=f;g.gain.value=S.sfx/100*.08;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 
 function applyGfx(){
- $("#fps").style.display=S.fps?"block":"none";
  $("#crt").style.display=S.crt?"block":"none";
  document.documentElement.style.setProperty("--px",S.px+"px");
  $("#bg").style.imageRendering=S.smooth?"auto":"pixelated";
 }
-function updateFps(){
- if(!S.fps)return;
- try{
-  if(window.AndroidGame){const n=Number(AndroidGame.getFPS());$("#fps").textContent="FPS "+(Number.isFinite(n)?n:0);}
-  else $("#fps").textContent="FPS --";
- }catch(e){$("#fps").textContent="FPS --";}
-}
-setInterval(updateFps,250);
-
 const show=n=>{screen=n;document.querySelectorAll(".screen").forEach(e=>e.classList.toggle("on",e.id===n));render()};
 const go=n=>{beep(880);show(n)};
 const openOptions=from=>{optionsReturn=from;idx.options=0;go("options")};
 function back(){beep(440);if(screen==="options"){save();show(optionsReturn)}else show("title")}
 function startGame(){
  beep(880);
+ save();
  if(window.AndroidGame){AndroidGame.startGame();}
- else {show("game");}
-}
-function resumeGame(){
- beep(990);
- if(window.AndroidGame){AndroidGame.setPaused(false);AndroidGame.hideMenu();}
- else show("title");
 }
 const MAIN=[["Jogar",startGame],["Opções",()=>openOptions("title")],["Créditos",()=>go("credits")]];
 const CREDITS=[["Voltar",back]];
-const PAUSE=[["Continuar",resumeGame],["Opções",()=>openOptions("game")],["Voltar ao menu inicial",()=>{if(window.AndroidGame)AndroidGame.setPaused(true);go("title")}]];
 const KN=c=>c.replace("Key","").replace("Arrow","Seta ").replace("Space","Espaço").replace("Digit","");
 const pct=v=>'<i class="bar"><b style="width:'+v+'%"></b></i> '+v+'%';
 const TABS=["Gráficos","Controles","Áudio"];
@@ -168,7 +146,7 @@ function render(){
 function activate(r,d){beep(990);if(r.act)r.act();else r.ch(d);save();render()}
 function moveSelection(d){
  if(screen==="options"){const R=rows();idx.options=(idx.options+d+R.length)%R.length;beep(520);render();return}
- const list=screen==="title"?MAIN:screen==="credits"?CREDITS:PAUSE;
+ const list=screen==="title"?MAIN:CREDITS;
  idx[screen]=(idx[screen]+d+list.length)%list.length;beep(520);render();
 }
 function confirmSelection(){
@@ -178,11 +156,9 @@ function confirmSelection(){
 function handleSystemBack(){
  if(waiting){waiting=null;render();return}
  if(screen==="options"||screen==="credits"){back();return}
- if(screen==="game"){resumeGame();return}
- if(window.AndroidGame)AndroidGame.setPaused(true);
+ if(screen==="title")return;
 }
 window.handleSystemBack=handleSystemBack;
-window.openPauseFromNative=()=>{idx.game=0;show("game");};
 document.addEventListener("keydown",e=>{
  if(waiting){
   e.preventDefault();
