@@ -4,14 +4,14 @@ Port Android baseado na decompilação comunitária de Sonic Mania e no motor na
 
 ## Menu ClassicMania antes do jogo
 
-O menu é uma interface nativa Android em Java, exibida pela Activity `Launcher` antes de iniciar a Activity de jogo `RSDK`. Não usa HTML, JavaScript ou WebView.
+A interface visual vem de `assets/mania_menu.html`, exibida localmente em um WebView pela Activity `Launcher`. A classe Java `ClassicMenu` liga os botões do HTML às ações Android por uma ponte JavaScript controlada.
 
-- Menu inicial com botões Android reais: Jogar, Opções e Créditos.
-- Opções em botões nativos para FPS, limite de quadros, filtro CRT, suavização e volumes.
-- Todos os botões do menu respondem diretamente ao toque; não dependem de JavaScript ou de um navegador embutido.
+- Menu de título, opções e créditos usa a arte, CSS e navegação do arquivo Mania Menu HTML.
+- Os botões HTML chamam a ponte Java `AndroidGame`: Jogar inicia o seletor/Activity real do Android, e as opções são salvas em `SharedPreferences` para o motor RSDK.
+- Navegação por toque e teclado: setas/Enter/Esc, abas de Gráficos, Controles e Áudio, remapeamento de teclas e ajustes persistentes.
 - O botão Jogar abre o seletor de pastas do Android na primeira vez. Selecione a pasta principal do Sonic Mania, onde fica `Data.rsdk`.
 - O app salva a pasta e a permissão de acesso do Android; não precisa escolher novamente a cada abertura. Só será solicitado de novo se a permissão for removida ou a pasta mudar.
-- Créditos: a tela mostra o avatar público do GitHub de `xevent38`, que abre o perfil ao ser tocado, e informa “Feito com ChatGPT”.
+- Créditos: a tela HTML mostra o avatar público do GitHub de `xevent38`; tocar na foto abre o perfil e exibe “Feito com ChatGPT”.
 - O botão Jogar fecha a tela do menu e inicia o jogo nativo.
 - O menu não fica desenhado sobre a partida e não há menu de pausa sobre o jogo.
 

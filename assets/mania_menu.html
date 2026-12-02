@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mania Menu</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#1f4fd8;--navy:#0b1a52;--yellow:#ffd21f;--red:#e8352b;--green:#2ec27e;--ink:#fff;--px:48px;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:inherit}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--navy);color:var(--ink);font-family:"Archivo Black","Arial Black",Impact,sans-serif}
+#bg{position:fixed;inset:0;background:
+conic-gradient(#1b3fb0 25%,#2a5ae8 0 50%,#1b3fb0 0 75%,#2a5ae8 0) 0 0/var(--px) var(--px);
+transform:rotate(-12deg) scale(1.6);background-position:var(--bx,0px) var(--by,0px)}
+#bands{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#bands i{position:absolute;left:-10%;width:70%;height:90px;transform:skewX(-25deg)}
+#bands i:nth-child(1){top:12%;background:var(--yellow);opacity:.95}
+#bands i:nth-child(2){top:12%;margin-top:70px;height:26px;background:var(--red)}
+#bands i:nth-child(3){bottom:8%;left:auto;right:-20%;background:var(--green);height:60px}
+#crt{position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);box-shadow:inset 0 0 120px rgba(0,0,0,.55)}
+.screen{position:fixed;inset:0;display:none;padding:5vh 6vw;z-index:5}
+.screen.on{display:block}
+h1{margin:0;font-size:clamp(40px,9vw,92px);font-style:italic;line-height:.9;color:var(--ink);text-shadow:5px 5px 0 var(--navy),9px 9px 0 var(--red)}
+h1 small{display:block;font-size:.34em;color:var(--navy);text-shadow:none;background:var(--yellow);width:max-content;padding:2px 14px;margin-bottom:8px;transform:skewX(-12deg)}
+h2{margin:0 0 14px;font-size:clamp(28px,5vw,48px);font-style:italic;text-shadow:4px 4px 0 var(--navy)}
+#menu{position:absolute;right:6vw;bottom:10vh;display:flex;flex-direction:column;gap:12px;align-items:flex-end}
+.btn,.row{font:inherit;font-size:clamp(18px,3.4vw,30px);color:var(--ink);background:var(--navy);border:4px solid #fff;padding:10px 38px 10px 26px;cursor:pointer;transform:skewX(-14deg);text-align:left;box-shadow:6px 6px 0 #000a;min-width:min(78vw,340px)}
+.btn>span,.row>span{display:inline-block;transform:skewX(14deg)}
+.btn.sel,.row.sel{background:var(--yellow);color:var(--navy);border-color:var(--navy);animation:pop .18s steps(3) 1}
+.btn.sel{margin-right:24px}
+@keyframes pop{0%{translate:-18px 0}100%{translate:0 0}}
+#list{display:flex;flex-direction:column;gap:9px;max-width:720px;max-height:68vh;overflow:auto;padding:6px 14px 10px 4px}
+.row{display:flex;justify-content:space-between;gap:18px;font-size:clamp(15px,2.6vw,22px);padding:8px 26px;width:100%}
+.row span:last-child{opacity:.95}
+.row.tab{background:var(--red);display:block}
+.row.tab.sel{background:var(--yellow)}
+.hint{position:absolute;left:6vw;bottom:3vh;font-size:13px;background:#000a;padding:6px 12px;max-width:88vw}
+.bar{display:inline-block;width:110px;height:12px;border:2px solid currentColor;vertical-align:middle;margin-left:8px;transform:none}
+.bar b{display:block;height:100%;background:currentColor}
+#credits p{font-size:clamp(14px,2.4vw,20px);max-width:620px;background:#000a;padding:8px 16px;margin:8px 0;transform:skewX(-8deg)}
+.profile{display:flex;align-items:center;gap:18px;background:#000a;padding:12px 16px;margin:14px 0;max-width:620px;transform:skewX(-7deg)}
+.profile img{width:88px;height:88px;border:4px solid var(--yellow);border-radius:50%;object-fit:cover;display:block}
+.profile a{flex:0 0 auto}
+.profile .profile-copy{transform:skewX(7deg)}
+.profile .profile-copy strong{display:block;color:var(--yellow);font-size:clamp(16px,2.8vw,22px)}
+.profile .profile-copy span{display:block;font:14px Arial,sans-serif;margin-top:6px;line-height:1.4}
+.profile a:focus-visible{outline:4px solid white;outline-offset:4px}
+@media(max-width:520px){.screen{padding:5vh 5vw}#menu{right:5vw;bottom:12vh}.profile{gap:12px}.profile img{width:72px;height:72px}}
+@media (prefers-reduced-motion:reduce){.btn.sel,.row.sel{animation:none}}
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="bands"><i></i><i></i><i></i></div>
+<div id="crt"></div>
+
+<section class="screen on" id="title">
+  <h1><small>EDIÇÃO CLÁSSICA</small>MANIA<br>MENU</h1>
+  <div id="menu"></div>
+  <div class="hint">↑ ↓ escolher · Enter confirmar · Esc voltar · toque também funciona</div>
+</section>
+
+<section class="screen" id="options">
+  <h2>Opções</h2><div id="list"></div>
+  <div class="hint">↑ ↓ escolher · ← → alterar · Enter confirmar · Esc voltar</div>
+</section>
+
+<section class="screen" id="credits">
+  <h2>Créditos</h2>
+  <div class="profile">
+    <a href="https://github.com/xevent38" aria-label="Abrir GitHub de xevent38">
+      <img src="https://github.com/xevent38.png?size=256" alt="Foto do perfil GitHub xevent38">
+    </a>
+    <div class="profile-copy"><strong>xevent38 · Feito com ChatGPT</strong>
+      <span>Toque na foto para abrir meu GitHub.<br>Projeto: sonic-mania-Android</span>
+    </div>
+  </div>
+  <p>Sonic e Sonic Mania pertencem à SEGA. Este menu usa arte e código próprios.</p>
+  <div id="cmenu" style="margin-top:18px"></div>
+</section>
+
+<section class="screen" id="game">
+  <h2>Iniciando Sonic Mania…</h2>
+  <p id="gmsg" style="max-width:560px;background:#000a;padding:10px 16px">Abrindo o jogo no Android.</p>
+  <div id="gmenu"></div>
+</section>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const DEF={fps:true,cap:60,crt:true,px:48,smooth:true,music:70,sfx:80,
+ keys:{up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight",jump:"KeyZ",spin:"KeyX",pause:"Enter"}};
+let S=JSON.parse(JSON.stringify(DEF));
+try{
+ if(window.AndroidGame&&AndroidGame.loadOptions){
+  const native=JSON.parse(AndroidGame.loadOptions());
+  S={...S,...native,keys:{...S.keys,...(native.keys||{})}};
+ }else{
+  const t=localStorage.getItem("mania-cfg");
+  if(t){const o=JSON.parse(t);S={...S,...o,keys:{...S.keys,...(o.keys||{})}}}
+ }
+}catch(e){}
+const save=()=>{
+ try{localStorage.setItem("mania-cfg",JSON.stringify(S))}catch(e){}
+ try{if(window.AndroidGame&&AndroidGame.saveOptions)AndroidGame.saveOptions(JSON.stringify(S))}catch(e){}
+};
+
+/* áudio */
+let ac;function beep(f=660,d=.07){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+const o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=f;g.gain.value=S.sfx/100*.08;
+o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+
+/* loop de animação com limite de FPS + medidor */
+let last=0,bx=0,by=0;
+function loop(t){requestAnimationFrame(loop);
+ const dt=Math.min(t-last,100);last=t;
+ bx+=dt*.04;by+=dt*.02;
+ const b=$("#bg").style;b.setProperty("--bx",(bx%S.px)+"px");b.setProperty("--by",(by%S.px)+"px");}
+requestAnimationFrame(loop);
+function applyGfx(){
+ $("#crt").style.display=S.crt?"block":"none";
+ document.documentElement.style.setProperty("--px",S.px+"px");
+ $("#bg").style.imageRendering=S.smooth?"auto":"pixelated";}
+
+/* navegação */
+let screen="title",idx={title:0,options:0,credits:0,game:0},tab=0,waiting=null;
+const show=n=>{screen=n;document.querySelectorAll(".screen").forEach(e=>e.classList.toggle("on",e.id===n));render()};
+const go=n=>{beep(880);show(n)};
+const back=()=>{beep(440);show(screen==="options"?(save(),"title"):"title")};
+
+const MAIN=[["Jogar",()=>{go("game");startGame()}],["Opções",()=>go("options")],["Créditos",()=>go("credits")]];
+const SINGLE={credits:[["Voltar",back]],game:[["Voltar",()=>{stopGame();back()}]]};
+
+const KN=c=>c.replace("Key","").replace("Arrow","Seta ").replace("Space","Espaço").replace("Digit","");
+const pct=v=>`<i class="bar"><b style="width:${v}%"></b></i> ${v}%`;
+const TABS=["Gráficos","Controles","Áudio"];
+function rows(){
+ const r=[{t:"tab",l:"◂ "+TABS[tab]+" ▸",ch:d=>{tab=(tab+d+3)%3;idx.options=0}}];
+ if(tab===0)r.push(
+  {l:"Contador de FPS",v:()=>S.fps?"Ligado":"Desligado",ch:()=>S.fps=!S.fps},
+  {l:"Limite de FPS",v:()=>S.cap?S.cap:"Livre",ch:d=>{const o=[30,60,120,0];S.cap=o[(o.indexOf(S.cap)+d+4)%4]}},
+  {l:"Filtro CRT",v:()=>S.crt?"Ligado":"Desligado",ch:()=>S.crt=!S.crt},
+  {l:"Tamanho do pixel",v:()=>S.px+" px",ch:d=>S.px=Math.min(96,Math.max(16,S.px+d*8))},
+  {l:"Suavização",v:()=>S.smooth?"Ligada":"Pixel puro",ch:()=>S.smooth=!S.smooth},
+ );
+ if(tab===1){
+  const nm={up:"Cima",down:"Baixo",left:"Esquerda",right:"Direita",jump:"Pular",spin:"Girar",pause:"Pausar"};
+  for(const k in nm)r.push({l:nm[k],v:()=>waiting===k?"Aperte uma tecla…":KN(S.keys[k]),ch:()=>{},act:()=>waiting=k});
+  r.push({l:"Restaurar controles",v:()=>"",ch:()=>{},act:()=>S.keys={...DEF.keys}})}
+ if(tab===2)r.push(
+  {l:"Música",v:()=>pct(S.music),ch:d=>S.music=Math.min(100,Math.max(0,S.music+d*10))},
+  {l:"Efeitos",v:()=>pct(S.sfx),ch:d=>S.sfx=Math.min(100,Math.max(0,S.sfx+d*10))});
+ r.push({l:"Voltar",v:()=>"",ch:()=>{},act:back});
+ return r}
+
+function render(){
+ applyGfx();
+ const mk=(arr,el,key)=>{el.innerHTML="";arr.forEach((a,i)=>{const b=document.createElement("button");b.className="btn"+(i===idx[key]?" sel":"");
+  b.innerHTML="<span>"+a[0]+"</span>";b.onmouseenter=()=>{idx[key]=i;render()};b.onclick=()=>a[1]();el.appendChild(b)})};
+ if(screen==="title")mk(MAIN,$("#menu"),"title");
+ if(screen==="credits")mk(SINGLE.credits,$("#cmenu"),"credits");
+ if(screen==="game")mk(SINGLE.game,$("#gmenu"),"game");
+ if(screen==="options"){const L=$("#list");L.innerHTML="";
+  rows().forEach((r,i)=>{const d=document.createElement("div");d.className="row"+(r.t?" tab":"")+(i===idx.options?" sel":"");d.tabIndex=0;
+   d.innerHTML=`<span>${r.l}</span>`+(r.v?`<span>${r.v()}</span>`:"");
+   d.onmouseenter=()=>{if(idx.options!==i){idx.options=i;render()}};
+   d.onclick=()=>activate(r,1);L.appendChild(d)});
+  const s=L.querySelector(".sel");s&&s.scrollIntoView({block:"nearest"})}}
+
+function activate(r,d){beep(990);if(r.act)r.act();else r.ch(d);save();render()}
+
+document.addEventListener("keydown",e=>{
+ if(waiting){e.preventDefault();if(e.code!=="Escape"){for(const k in S.keys)if(S.keys[k]===e.code)S.keys[k]=S.keys[waiting];S.keys[waiting]=e.code;beep(1200)}
+  waiting=null;save();render();return}
+ const c=e.code;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter","Escape","Space"].includes(c))e.preventDefault();
+ if(screen==="options"){const R=rows(),r=R[idx.options];
+  if(c==="ArrowUp"){idx.options=(idx.options+R.length-1)%R.length;beep(520);render()}
+  else if(c==="ArrowDown"){idx.options=(idx.options+1)%R.length;beep(520);render()}
+  else if(c==="ArrowLeft")activate(r,-1);
+  else if(c==="ArrowRight")activate(r,1);
+  else if(c==="Enter")activate(r,1);
+  else if(c==="Escape")back()}
+ else{const list=screen==="title"?MAIN:SINGLE[screen];
+  if(c==="ArrowUp"){idx[screen]=(idx[screen]+list.length-1)%list.length;beep(520);render()}
+  else if(c==="ArrowDown"){idx[screen]=(idx[screen]+1)%list.length;beep(520);render()}
+  else if(c==="Enter")list[idx[screen]][1]();
+  else if(c==="Escape"&&screen!=="title"){screen==="game"&&stopGame();back()}}});
+
+/* O Android recebe o clique e abre o seletor de pasta / Activity nativa do jogo. */
+function startGame(){
+ $("#gmsg").textContent="Solicitando ao Android para iniciar o jogo…";
+ if(window.AndroidGame&&AndroidGame.startGame){AndroidGame.startGame();}
+ else{$("#gmsg").textContent="Abra este menu pelo aplicativo Sonic Mania Android para iniciar o jogo.";}
+}
+function stopGame(){}
+applyGfx();render();
+</script>
+</body>
+</html>

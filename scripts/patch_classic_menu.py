@@ -19,7 +19,17 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
     raise SystemExit(f"Could not safely patch {label}: expected one anchor, found {count}")
 
 
-# 1) Install the real Android menu class. No HTML or WebView is used.
+# 1) Copy the supplied Mania Menu HTML into the Android app's local assets.
+assets_dir = project / "android/app/src/main/assets"
+assets_dir.mkdir(parents=True, exist_ok=True)
+html_source = repo / "assets/mania_menu.html"
+if not html_source.is_file():
+    raise SystemExit("Missing assets/mania_menu.html")
+(assets_dir / "mania_menu.html").write_text(
+    html_source.read_text(encoding="utf-8"), encoding="utf-8"
+)
+
+# Install the Android JavaScript bridge that connects the HTML to real game actions.
 java_dir = project / "android/app/src/main/java/org/rems/rsdkv5"
 java_dir.mkdir(parents=True, exist_ok=True)
 menu_source = repo / "ClassicMenu.java"
