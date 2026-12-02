@@ -21,7 +21,6 @@ public final class VirtualControlsView extends View {
     private final Map<Integer,Integer> pointerKeys=new HashMap<>();
     private final Map<Integer,Integer> keyCounts=new HashMap<>();
     private int modsPointer=-1;
-    private int fpsPointer=-1;
     private boolean fpsEnabled=true;
     private int fpsValue=0;
     private final Handler fpsHandler=new Handler(Looper.getMainLooper());
@@ -121,9 +120,6 @@ public final class VirtualControlsView extends View {
 
         // The frame-rate badge stays in the upper-left corner during gameplay.
         fpsBadge(c,w,h);
-        // A small independent toggle is retained on the upper-right side.
-        pill(c,w*.855f,h*.135f,w*.22f,h*.065f,fpsEnabled?"FPS ON":"FPS OFF");
-
         // Shoulder buttons from the reference layout.
         pill(c,w*.70f,h*.405f,w*.21f,h*.078f,"LB");
         pill(c,w*.96f,h*.405f,w*.21f,h*.078f,"RB");
@@ -182,13 +178,6 @@ public final class VirtualControlsView extends View {
         int action=e.getActionMasked(),index=e.getActionIndex();
         if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
             float tx=e.getX(index),ty=e.getY(index);
-            if(tx>getWidth()*.735f&&tx<getWidth()*.975f&&ty>getHeight()*.09f&&ty<getHeight()*.18f){
-                fpsPointer=e.getPointerId(index);
-                setFpsEnabled(!fpsEnabled);
-                if(!fpsEnabled) fpsValue=0;
-                postInvalidate();
-                return true;
-            }
             if(tx>getWidth()*.425f&&tx<getWidth()*.575f&&ty<getHeight()*.11f){
                 modsPointer=e.getPointerId(index);
                 modsHandler.removeCallbacks(releaseEscape);
@@ -202,22 +191,20 @@ public final class VirtualControlsView extends View {
         if(action==MotionEvent.ACTION_MOVE){
             for(int i=0;i<e.getPointerCount();i++){
                 int pointer=e.getPointerId(i);
-                if(pointer==fpsPointer||pointer==modsPointer)continue;
+                if(pointer==modsPointer)continue;
                 setPointerKey(pointer,hit(e.getX(i),e.getY(i)));
             }
             return true;
         }
         if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
             int id=e.getPointerId(index);
-            if(id==fpsPointer){fpsPointer=-1;}
-            else if(id==modsPointer){modsHandler.removeCallbacks(releaseEscape);RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
+            if(id==modsPointer){modsHandler.removeCallbacks(releaseEscape);RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
             else setPointerKey(id,0);
             return true;
         }
         if(action==MotionEvent.ACTION_CANCEL){
             for(Integer id:new HashMap<>(pointerKeys).keySet())setPointerKey(id,0);
             if(modsPointer!=-1){modsHandler.removeCallbacks(releaseEscape);RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
-            fpsPointer=-1;
             return true;
         }
         return true;
