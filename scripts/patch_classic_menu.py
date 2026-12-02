@@ -370,7 +370,7 @@ egl = egl_cpp.read_text(encoding="utf-8")
 android_helpers_include = '#include "../../../../dependencies/android/androidHelpers.hpp"'
 if android_helpers_include not in egl:
     egl = replace_once(egl, "#include <chrono>",
-        "#include <chrono>\\n#if RETRO_PLATFORM == RETRO_ANDROID\\n" + android_helpers_include + "\\n#endif",
+        "#include <chrono>\n#if RETRO_PLATFORM == RETRO_ANDROID\n" + android_helpers_include + "\n#endif",
         "Android JNI and Swappy include")
 if "extern std::atomic<int> androidRequestedShader;" not in egl:
     egl = replace_once(egl, "extern std::atomic<int> androidFPSValue;",

@@ -112,7 +112,7 @@ fps_header_decl = 'extern "C" JNIEXPORT jint JNICALL jnifuncN(nativeGetFPS, RSDK
 if "nativeGetFPS" not in header:
     if header.count(header_decl) != 1:
         raise SystemExit("Could not safely declare nativeGetFPS JNI symbol")
-    header = header.replace(header_decl, header_decl + "\\n" + fps_header_decl, 1)
+    header = header.replace(header_decl, header_decl + "\n" + fps_header_decl, 1)
     native_header.write_text(header)
 
 # Expose a thread-safe frame-rate value from the Android engine to Java.

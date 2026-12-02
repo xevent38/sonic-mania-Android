@@ -26,6 +26,13 @@ public final class VirtualControlsView extends View {
     private final Handler fpsHandler=new Handler(Looper.getMainLooper());
     private final Runnable fpsRefresh=new Runnable() {
         @Override public void run() {
+            boolean savedVisibility = getContext()
+                    .getSharedPreferences("classicmania_options",Context.MODE_PRIVATE)
+                    .getBoolean("fpsVisible",true);
+            if (savedVisibility != fpsEnabled) {
+                fpsEnabled = savedVisibility;
+                if (!fpsEnabled) fpsValue = 0;
+            }
             if (fpsEnabled) {
                 try { fpsValue=RSDK.nativeGetFPS(); }
                 catch (UnsatisfiedLinkError ignored) { fpsValue=0; }
