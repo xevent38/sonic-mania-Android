@@ -63,11 +63,33 @@ public final class ClassicMenu extends View {
         loadAvatar();
     }
 
+    private int normalizeRefreshPreference(int requested) {
+        if (requested <= 0 || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.M)
+            return requested;
+        android.view.Display display = activity.getWindowManager().getDefaultDisplay();
+        android.view.Display.Mode[] modes = display.getSupportedModes();
+        if (modes == null || modes.length == 0) return Math.round(display.getRefreshRate());
+        float bestAtOrBelow = -1.0f;
+        float bestAbove = Float.MAX_VALUE;
+        for (android.view.Display.Mode mode : modes) {
+            float rate = mode.getRefreshRate();
+            if (rate <= requested + 0.5f && rate > bestAtOrBelow) bestAtOrBelow = rate;
+            else if (rate > requested + 0.5f && rate < bestAbove) bestAbove = rate;
+        }
+        float supported = bestAtOrBelow > 0.0f ? bestAtOrBelow
+                : (bestAbove < Float.MAX_VALUE ? bestAbove : display.getRefreshRate());
+        return Math.round(supported);
+    }
+
     private void loadSettings() {
         int[] keys=new int[7];
         for(int i=0;i<7;i++)keys[i]=prefs.getInt("key_"+i,DEFAULT_KEYS[i]);
+        int storedRate=prefs.getInt("fpsLimit",0);
+        int supportedRate=normalizeRefreshPreference(storedRate);
+        if(storedRate>0 && storedRate!=supportedRate)
+            prefs.edit().putInt("fpsLimit",supportedRate).commit();
         nativeSetSettings(nativeHandle,prefs.getBoolean("fpsVisible",true),
-                prefs.getInt("fpsLimit",0),prefs.getBoolean("crt",true),
+                supportedRate,prefs.getBoolean("crt",true),
                 prefs.getInt("pixelSize",48),prefs.getBoolean("smooth",true),
                 prefs.getInt("music",70),prefs.getInt("sfx",80),keys);
     }
