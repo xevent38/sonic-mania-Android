@@ -147,7 +147,8 @@ fps_globals = """using FramePeriod = std::chrono::duration<double, std::ratio<1,
 FramePeriod targetFreq;
 """
 fps_globals_with_counter = fps_globals + """extern std::atomic<int> androidFPSValue;
-static std::chrono::steady_clock::time_point androidFPSWindowStart = std::chrono::steady_clock::now();
+// Start the measurement window on the first presented frame, not at library load.
+static std::chrono::steady_clock::time_point androidFPSWindowStart{};
 static int androidFPSWindowFrames = 0;
 """
 if "androidFPSWindowFrames" not in egl:
@@ -164,29 +165,34 @@ swap_anchor = """#else
 #endif
 """
 swap_replacement = """#else
-    const bool androidFrameSwapped = SwappyGL_swap(display, surface);
-    if (!androidFrameSwapped) {
-        if (SwappyGL_isEnabled()) {
-            PrintLog(PRINT_NORMAL, "[EGL] Failed to swap buffers: %d", eglGetError());
-        }
+    // SwappyGL_swap returns false when frame pacing is unavailable. In that
+    // case fall back to EGL directly so both presentation and FPS tracking work.
+    const bool androidSwappyActive = SwappyGL_isEnabled();
+    const bool androidFramePresented = androidSwappyActive
+            ? SwappyGL_swap(display, surface)
+            : (eglSwapBuffers(display, surface) == EGL_TRUE);
+    if (!androidFramePresented) {
+        PrintLog(PRINT_NORMAL, "[EGL] Failed to present frame: %d", eglGetError());
     }
     else {
-        // Count only frames whose buffer swap completed successfully.
-        ++androidFPSWindowFrames;
         const auto androidFpsNow = std::chrono::steady_clock::now();
-        const auto androidFpsElapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                androidFpsNow - androidFPSWindowStart).count();
-        if (androidFpsElapsed >= 1000) {
-            androidFPSValue.store(
-                    static_cast<int>((androidFPSWindowFrames * 1000) / androidFpsElapsed),
-                    std::memory_order_relaxed);
+        if (androidFPSWindowStart.time_since_epoch().count() == 0) {
+            androidFPSWindowStart = androidFpsNow;
+            androidFPSWindowFrames = 0;
+        }
+        // Increment once for each frame successfully submitted to the display.
+        ++androidFPSWindowFrames;
+        const auto androidFpsElapsed = androidFpsNow - androidFPSWindowStart;
+        if (androidFpsElapsed >= std::chrono::seconds(1)) {
+            // A one-second bucket: 60 presented frames in this bucket displays 60 FPS.
+            androidFPSValue.store(androidFPSWindowFrames, std::memory_order_relaxed);
             androidFPSWindowFrames = 0;
             androidFPSWindowStart = androidFpsNow;
         }
     }
 #endif
 """
-if "androidFrameSwapped" not in egl:
+if "androidFramePresented" not in egl:
     if egl.count(swap_anchor) != 1:
         raise SystemExit("Could not safely locate Android SwappyGL_swap call")
     egl = egl.replace(swap_anchor, swap_replacement, 1)
