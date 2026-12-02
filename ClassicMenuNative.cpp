@@ -236,7 +236,7 @@ static void draw(JNIEnv *env,jobject canvas,State &s,int width,int height,long l
 static void changeOption(State &s,const Row &r,int dir){
     switch(r.type){
         case FPS:s.cfg.fps=!s.cfg.fps;break;
-        case CAP:{int vals[]={30,60,120,0},i=0;for(int n=0;n<4;n++)if(vals[n]==s.cfg.cap)i=n;
+        case CAP:{int vals[]={30,60,90,120,0},i=0;for(int n=0;n<5;n++)if(vals[n]==s.cfg.cap)i=n;
             s.cfg.cap=vals[(i+(dir>=0?1:3))%4];break;}
         case CRT:s.cfg.crt=!s.cfg.crt;break;
         case PIXEL:s.cfg.pixel=clampi(s.cfg.pixel+(dir>=0?8:-8),16,96);break;
@@ -336,7 +336,7 @@ extern "C" JNIEXPORT jstring JNICALL Java_org_rems_rsdkv5_ClassicMenu_nativeSett
 extern "C" JNIEXPORT void JNICALL Java_org_rems_rsdkv5_ClassicMenu_nativeSetSettings(JNIEnv *e,jclass,jlong h,
         jboolean fps,jint cap,jboolean crt,jint pixel,jboolean smooth,jint music,jint sfx,jintArray keys){
     State *s=reinterpret_cast<State*>(h);if(!s)return;
-    s->cfg.fps=fps==JNI_TRUE;s->cfg.cap=(cap==0||cap==30||cap==60||cap==120)?cap:60;
+    s->cfg.fps=fps==JNI_TRUE;s->cfg.cap=(cap==0||cap==30||cap==60||cap==90||cap==120)?cap:60;
     s->cfg.crt=crt==JNI_TRUE;s->cfg.pixel=clampi(pixel,16,96);s->cfg.smooth=smooth==JNI_TRUE;
     s->cfg.music=clampi(music,0,100);s->cfg.sfx=clampi(sfx,0,100);
     if(keys&&e->GetArrayLength(keys)>=7){jint k[7];e->GetIntArrayRegion(keys,0,7,k);for(int i=0;i<7;i++)s->cfg.keys[i]=k[i];}
