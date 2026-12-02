@@ -7,8 +7,8 @@ Port Android baseado na decompilação comunitária de Sonic Mania e no motor na
 O menu é uma interface nativa Android em Java, exibida pela Activity `Launcher` antes de iniciar a Activity de jogo `RSDK`. Não usa HTML, JavaScript ou WebView.
 
 - Menu inicial com botões Android reais: Jogar, Opções e Créditos.
-- Opções com abas Gráficos, Controles e Áudio.
-- Navegação por toque, teclado e gamepad compatível com a Gamepad API do WebView.
+- Opções em botões nativos para FPS, limite de quadros, filtro CRT, suavização e volumes.
+- Todos os botões do menu respondem diretamente ao toque; não dependem de JavaScript ou de um navegador embutido.
 - O botão Jogar abre o seletor de pastas do Android na primeira vez. Selecione a pasta principal do Sonic Mania, onde fica `Data.rsdk`.
 - O app salva a pasta e a permissão de acesso do Android; não precisa escolher novamente a cada abertura. Só será solicitado de novo se a permissão for removida ou a pasta mudar.
 - Créditos: a tela mostra o avatar público do GitHub de `xevent38`, que abre o perfil ao ser tocado, e informa “Feito com ChatGPT”.
@@ -28,9 +28,7 @@ O menu pré-jogo guarda as opções no armazenamento privado do app. A Activity 
 - Limite de FPS: ajusta o pacing do loop RSDK e o intervalo Swappy (30, 60, 120 ou livre).
 - CRT/suavização: seleciona shaders nativos RSDK no renderizador.
 - Música e efeitos: escalas separadas no mixer nativo.
-- Controles: remapeamento de teclas físicas para as ações do jogo.
 - Contador FPS: habilita a sobreposição nativa dentro da partida.
-- Tamanho do xadrez: altera o padrão visual do próprio menu; não muda a resolução interna do jogo.
 
 ## Build
 
