@@ -19,7 +19,7 @@ static constexpr int WHITE=0xFFFFFFFF, DARK=0xCC000000;
 
 struct Settings {
     bool fps=true, crt=true, smooth=true;
-    int cap=0, pixel=48, music=70, sfx=80;
+    int cap=0, scale=100, pixel=48, music=70, sfx=80;
     int keys[7]={0x26,0x28,0x25,0x27,0x5A,0x58,0x0D};
 };
 struct State {
@@ -29,14 +29,14 @@ struct State {
     Settings cfg;
 };
 struct Row { const char *name; int type; int index; };
-enum { FPS, CAP, CRT, PIXEL, SMOOTH, KEY, RESET_KEYS, MUSIC, SFX, BACK };
+enum { FPS, CAP, RENDER_SCALE, CRT, PIXEL, SMOOTH, KEY, RESET_KEYS, MUSIC, SFX, BACK };
 
 static int clampi(int v,int a,int b){return std::max(a,std::min(b,v));}
 static float scaleFor(float w,float h){return std::max(.7f,std::min(1.35f,std::min(w/860.f,h/480.f)));}
 static std::vector<Row> rows(const State &s){
     std::vector<Row> r;
     if(s.tab==0) r={{"Contador de FPS",FPS,0},{"Taxa da tela",CAP,0},
-        {"Filtro CRT",CRT,0},{"Tamanho do pixel",PIXEL,0},{"Suavizacao",SMOOTH,0}};
+        {"Escala grafica",RENDER_SCALE,0},{"Filtro CRT",CRT,0},{"Tamanho do pixel",PIXEL,0},{"Suavizacao",SMOOTH,0}};
     else if(s.tab==1) r={{"Cima",KEY,0},{"Baixo",KEY,1},{"Esquerda",KEY,2},
         {"Direita",KEY,3},{"Pular",KEY,4},{"Girar",KEY,5},{"Pausar",KEY,6},
         {"Restaurar controles",RESET_KEYS,0}};
@@ -167,6 +167,7 @@ static std::string valueText(const State &s,const Row &r){
     switch(r.type){
         case FPS:return s.cfg.fps?"LIGADO":"DESLIGADO";
         case CAP:return s.cfg.cap?std::to_string(s.cfg.cap)+" Hz":"AUTO";
+        case RENDER_SCALE:{switch(s.cfg.scale){case 50:return "0.5x";case 75:return "0.75x";case 100:return "1.0x";case 125:return "1.25x";case 150:return "1.5x";case 175:return "1.75x";default:return "2.0x";}}
         case CRT:return s.cfg.crt?"LIGADO":"DESLIGADO";
         case PIXEL:return std::to_string(s.cfg.pixel)+" px";
         case SMOOTH:return s.cfg.smooth?"LIGADA":"PIXEL PURO";
@@ -238,6 +239,8 @@ static void changeOption(State &s,const Row &r,int dir){
         case FPS:s.cfg.fps=!s.cfg.fps;break;
         case CAP:{int vals[]={0,60,90,120,144,165,240},i=0;for(int n=0;n<7;n++)if(vals[n]==s.cfg.cap)i=n;
             s.cfg.cap=vals[(i+(dir>=0?1:6))%7];break;}
+        case RENDER_SCALE:{int vals[]={50,75,100,125,150,175,200},i=2;for(int n=0;n<7;n++)if(vals[n]==s.cfg.scale)i=n;
+            i=clampi(i+(dir>=0?1:-1),0,6);s.cfg.scale=vals[i];break;}
         case CRT:s.cfg.crt=!s.cfg.crt;break;
         case PIXEL:s.cfg.pixel=clampi(s.cfg.pixel+(dir>=0?8:-8),16,96);break;
         case SMOOTH:s.cfg.smooth=!s.cfg.smooth;break;
@@ -307,7 +310,7 @@ static int touch(State &s,int action,float x,float y){
 }
 static jstring settingsJson(JNIEnv *env,const State &s){
     std::ostringstream o;o<<"{\"fps\":"<<(s.cfg.fps?"true":"false")
-    <<",\"cap\":"<<s.cfg.cap<<",\"crt\":"<<(s.cfg.crt?"true":"false")
+    <<",\"cap\":"<<s.cfg.cap<<",\"scale\":"<<s.cfg.scale<<",\"crt\":<<(s.cfg.crt?"true":"false")
     <<",\"px\":"<<s.cfg.pixel<<",\"smooth\":"<<(s.cfg.smooth?"true":"false")
     <<",\"music\":"<<s.cfg.music<<",\"sfx\":"<<s.cfg.sfx<<",\"keys\":[";
     for(int i=0;i<7;i++){if(i)o<<",";o<<s.cfg.keys[i];}o<<"]";return env->NewStringUTF(o.str().c_str());
@@ -334,10 +337,10 @@ extern "C" JNIEXPORT jstring JNICALL Java_org_rems_rsdkv5_ClassicMenu_nativeSett
     State *s=reinterpret_cast<State*>(h);return s?settingsJson(e,*s):e->NewStringUTF("{}");
 }
 extern "C" JNIEXPORT void JNICALL Java_org_rems_rsdkv5_ClassicMenu_nativeSetSettings(JNIEnv *e,jclass,jlong h,
-        jboolean fps,jint cap,jboolean crt,jint pixel,jboolean smooth,jint music,jint sfx,jintArray keys){
+        jboolean fps,jint cap,jint scale,jboolean crt,jint pixel,jboolean smooth,jint music,jint sfx,jintArray keys){
     State *s=reinterpret_cast<State*>(h);if(!s)return;
     s->cfg.fps=fps==JNI_TRUE;s->cfg.cap=(cap==0||cap==60||cap==90||cap==120||cap==144||cap==165||cap==240)?cap:0;
-    s->cfg.crt=crt==JNI_TRUE;s->cfg.pixel=clampi(pixel,16,96);s->cfg.smooth=smooth==JNI_TRUE;
+    s->cfg.scale=clampi(scale,50,200);s->cfg.crt=crt==JNI_TRUE;s->cfg.pixel=clampi(pixel,16,96);s->cfg.smooth=smooth==JNI_TRUE;
     s->cfg.music=clampi(music,0,100);s->cfg.sfx=clampi(sfx,0,100);
     if(keys&&e->GetArrayLength(keys)>=7){jint k[7];e->GetIntArrayRegion(keys,0,7,k);for(int i=0;i<7;i++)s->cfg.keys[i]=k[i];}
 }

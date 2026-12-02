@@ -194,6 +194,7 @@ rsdk_source = replace_once(rsdk_source, "import android.content.ContentProviderC
 
 native_decls = """
     public static native void nativeSetFpsCap(int fps);
+    public static native void nativeSetRenderScale(int scalePercent);
     public static native void nativeSetVideoOptions(boolean crt, boolean smooth);
     public static native void nativeSetAudioVolumes(int music, int sfx);
     public static native void nativeSetKeyMap(int action, int keyCode);
@@ -239,6 +240,8 @@ apply_settings = """
     private void applyClassicSettings() {
         SharedPreferences prefs = getSharedPreferences("classicmania_options", MODE_PRIVATE);
         int requestedDisplayRate = prefs.getInt("fpsLimit", 0);
+        // Render buffer scale is separate from simulation speed and display refresh.
+        nativeSetRenderScale(prefs.getInt("renderScale", 100));
         // Keep Sonic Mania's simulation cadence at its native 60 updates/sec.
         // The display request is separate and is clamped to a mode this device supports.
         nativeSetFpsCap(60);
@@ -316,6 +319,7 @@ if "androidRequestedFPS" not in cpp:
         """std::atomic<int> androidFPSValue{0};
 std::atomic<int> androidRequestedFPS{60};
 std::atomic<int> androidRequestedShader{2};
+std::atomic<int> androidRenderScalePercent{100};
 std::atomic<float> androidMenuMusicVolume{0.70f};
 std::atomic<float> androidMenuSfxVolume{0.80f};
 std::atomic<int> androidMenuKeyMap[7] = {0x26, 0x28, 0x25, 0x27, 0x5A, 0x58, 0x0D};""",
@@ -327,6 +331,13 @@ extern "C" JNIEXPORT void JNICALL jnifunc(nativeSetFpsCap, RSDK, jint fps)
     if (fps < 0) fps = 0;
     if (fps > 240) fps = 240;
     androidRequestedFPS.store(fps, std::memory_order_relaxed);
+}
+
+extern "C" JNIEXPORT void JNICALL jnifunc(nativeSetRenderScale, RSDK, jint scalePercent)
+{
+    if (scalePercent < 50) scalePercent = 50;
+    if (scalePercent > 200) scalePercent = 200;
+    androidRenderScalePercent.store(scalePercent, std::memory_order_relaxed);
 }
 
 extern "C" JNIEXPORT void JNICALL jnifunc(nativeSetVideoOptions, RSDK, jboolean crt, jboolean smooth)
@@ -385,6 +396,7 @@ header = helper_h.read_text(encoding="utf-8")
 prototypes = """
 extern "C" JNIEXPORT void JNICALL jnifunc(nativeSetFpsCap, RSDK, jint fps);
 extern "C" JNIEXPORT void JNICALL jnifunc(nativeSetVideoOptions, RSDK, jboolean crt, jboolean smooth);
+extern "C" JNIEXPORT void JNICALL jnifunc(nativeSetRenderScale, RSDK, jint scalePercent);
 extern "C" JNIEXPORT void JNICALL jnifunc(nativeSetAudioVolumes, RSDK, jint music, jint sfx);
 extern "C" JNIEXPORT void JNICALL jnifunc(nativeSetKeyMap, RSDK, jint action, jint keyCode);
 """
@@ -408,6 +420,10 @@ if "extern std::atomic<int> androidRequestedShader;" not in egl:
     egl = replace_once(egl, "extern std::atomic<int> androidFPSValue;",
         "extern std::atomic<int> androidFPSValue;\nextern std::atomic<int> androidRequestedFPS;\nextern std::atomic<int> androidRequestedShader;",
         "EGL settings atomics")
+if "extern std::atomic<int> androidRenderScalePercent;" not in egl:
+    egl = replace_once(egl, "extern std::atomic<int> androidRequestedShader;",
+        "extern std::atomic<int> androidRequestedShader;\nextern std::atomic<int> androidRenderScalePercent;",
+        "EGL render scale atomic")
 
 # Keep RSDK's game-update loop at its native 60 ticks. The chosen 60/90/120
 # value is applied as an Android display refresh preference, not a faster simulation.
@@ -453,6 +469,27 @@ make_current_code = """    eglMakeCurrent(display, surface, surface, context);
 """
 if make_current_code not in egl:
     egl = replace_once(egl, make_current_anchor, make_current_code, "Swappy initialization")
+
+
+if "androidRenderScaleGeometry" not in egl:
+    geometry_old = "    ANativeWindow_setBuffersGeometry(window, 0, 0, format);"
+    geometry_new = """    // androidRenderScaleGeometry: reset before applying to avoid compounding on surface recreation.
+    ANativeWindow_setBuffersGeometry(window, 0, 0, format);
+    const int32_t nativeBufferWidth = ANativeWindow_getWidth(window);
+    const int32_t nativeBufferHeight = ANativeWindow_getHeight(window);
+    const int32_t renderScalePercent = androidRenderScalePercent.load(std::memory_order_relaxed);
+    if (nativeBufferWidth > 0 && nativeBufferHeight > 0 && renderScalePercent != 100) {
+        const int32_t scaledWidth = (nativeBufferWidth * renderScalePercent + 50) / 100;
+        const int32_t scaledHeight = (nativeBufferHeight * renderScalePercent + 50) / 100;
+        const int32_t scaleResult = ANativeWindow_setBuffersGeometry(window, scaledWidth, scaledHeight, format);
+        if (scaleResult != 0) {
+            PrintLog(PRINT_NORMAL, "[EGL] Render scale %d%% unavailable (%d); using native buffer size",
+                     renderScalePercent, scaleResult);
+            ANativeWindow_setBuffersGeometry(window, 0, 0, format);
+        }
+    }
+"""
+    egl = replace_once(egl, geometry_old, geometry_new, "Android render buffer scaling")
 
 egl_cpp.write_text(egl, encoding="utf-8")
 

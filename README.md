@@ -28,6 +28,7 @@ O menu pré-jogo guarda as opções no armazenamento privado do app. A Activity 
 ## Opções ligadas ao motor
 
 - Limite de FPS: ajusta o pacing do loop RSDK e o intervalo Swappy (30, 60, 120 ou livre).
+- Escala gráfica: ajusta o buffer Android de 0,5x a 2,0x; o sistema o compõe no tamanho físico da tela. A resolução lógica interna do Sonic Mania permanece original.
 - CRT/suavização: seleciona shaders nativos RSDK no renderizador.
 - Música e efeitos: escalas separadas no mixer nativo.
 - Contador FPS: habilita a sobreposição nativa dentro da partida.

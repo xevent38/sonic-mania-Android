@@ -36,7 +36,7 @@ public final class ClassicMenu extends View {
     private static native int nativeTouch(long handle, int action, float x, float y);
     private static native int nativeKey(long handle, int keyCode);
     private static native String nativeSettings(long handle);
-    private static native void nativeSetSettings(long handle, boolean fps, int cap,
+    private static native void nativeSetSettings(long handle, boolean fps, int cap, int scale,
             boolean crt, int pixel, boolean smooth, int music, int sfx, int[] keys);
     private static native void nativeSetAvatar(long handle, Bitmap bitmap);
 
@@ -81,6 +81,13 @@ public final class ClassicMenu extends View {
         return Math.round(supported);
     }
 
+    private int normalizeRenderScale(int requested) {
+        int[] values={50,75,100,125,150,175,200};
+        int best=100, distance=Integer.MAX_VALUE;
+        for(int value:values){int d=Math.abs(value-requested);if(d<distance){best=value;distance=d;}}
+        return best;
+    }
+
     private void loadSettings() {
         int[] keys=new int[7];
         for(int i=0;i<7;i++)keys[i]=prefs.getInt("key_"+i,DEFAULT_KEYS[i]);
@@ -88,8 +95,9 @@ public final class ClassicMenu extends View {
         int supportedRate=normalizeRefreshPreference(storedRate);
         if(storedRate>0 && storedRate!=supportedRate)
             prefs.edit().putInt("fpsLimit",supportedRate).commit();
+        int renderScale=normalizeRenderScale(prefs.getInt("renderScale",100));
         nativeSetSettings(nativeHandle,prefs.getBoolean("fpsVisible",true),
-                supportedRate,prefs.getBoolean("crt",true),
+                supportedRate,renderScale,prefs.getBoolean("crt",true),
                 prefs.getInt("pixelSize",48),prefs.getBoolean("smooth",true),
                 prefs.getInt("music",70),prefs.getInt("sfx",80),keys);
     }
@@ -101,6 +109,7 @@ public final class ClassicMenu extends View {
             SharedPreferences.Editor e=prefs.edit();
             e.putBoolean("fpsVisible",j.optBoolean("fps",true));
             e.putInt("fpsLimit",j.optInt("cap",0));
+            e.putInt("renderScale",j.optInt("scale",100));
             e.putBoolean("crt",j.optBoolean("crt",true));
             e.putInt("pixelSize",j.optInt("px",48));
             e.putBoolean("smooth",j.optBoolean("smooth",true));
