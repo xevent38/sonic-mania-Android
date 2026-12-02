@@ -2,45 +2,41 @@
 
 Port Android baseado na decompilação comunitária de Sonic Mania e no motor nativo RSDKv5.
 
-## Integração ClassicMania
+## Menu ClassicMania antes do jogo
 
-A interface ClassicMania é carregada localmente em um Android WebView transparente sobre a superfície nativa do RSDKv5. O menu não substitui o jogo por um canvas ou simulador: **Jogar** libera o motor real, que continua responsável pela lógica e renderização de Sonic Mania.
+O menu HTML/CSS/JavaScript é mostrado pela Activity Android `Launcher`, antes de iniciar a Activity de jogo `RSDK`.
 
 - Menu inicial: Jogar, Opções e Créditos.
-- Menu de pausa: Continuar, Opções e Voltar ao menu inicial.
-- Navegação por toque, teclado e Gamepad API do WebView; gameplay segue usando a entrada nativa do RSDK/Paddleboat.
-- Botão MENU nos controles virtuais; MODS e START são preservados.
-- Configurações da interface guardadas em `localStorage` do WebView.
+- Opções com abas Gráficos, Controles e Áudio.
+- Navegação por toque, teclado e gamepad compatível com a Gamepad API do WebView.
+- O botão Jogar fecha a tela do menu e inicia o jogo nativo.
+- O menu não fica desenhado sobre a partida e não há menu de pausa sobre o jogo.
 
-## Opções ligadas ao motor nativo
+## O que permanece dentro do jogo
 
-- Contador FPS: leitura da ponte JNI `nativeGetFPS()`, baseada em trocas de buffer EGL/Swappy concluídas, não na animação do navegador.
-- Limite FPS: ajusta o pacing do loop RSDK e o intervalo de troca Swappy (30, 60, 120 ou livre).
-- CRT e suavização: selecionam shaders RSDK no thread de renderização.
-- Música e efeitos: escalas separadas no mixer de áudio nativo.
-- Controles: remapeamento das teclas físicas do Android para as ações do jogo.
-- Tamanho do xadrez: altera o padrão visual do menu; não altera a resolução interna do jogo.
+- Contador de FPS nativo, calculado a partir de trocas EGL/Swappy concluídas pelo renderizador.
+- Controle virtual original, incluindo D-pad, ABXY, START e MODS.
+- Um pequeno controle FPS ON/OFF para mostrar ou ocultar o contador durante a partida.
 
-O menu de pausa usa o estado de pausa do motor e pausa os canais de áudio. O contador de FPS na tela de jogo vem do renderizador nativo.
+O menu pré-jogo guarda as opções no armazenamento privado do app. A Activity RSDK aplica essas configurações antes do início do motor.
 
-## Estado da compilação
+## Opções ligadas ao motor
 
-A compilação Android **#69** concluiu com sucesso no GitHub Actions e publicou um APK no Release privado. A compilação **#70** contém a revisão para aplicar shaders somente no thread de renderização e está sendo validada separadamente. Uma compilação bem-sucedida não substitui teste manual no aparelho; FPS observado e compatibilidade dependem do dispositivo.
+- Limite de FPS: ajusta o pacing do loop RSDK e o intervalo Swappy (30, 60, 120 ou livre).
+- CRT/suavização: seleciona shaders nativos RSDK no renderizador.
+- Música e efeitos: escalas separadas no mixer nativo.
+- Controles: remapeamento de teclas físicas para as ações do jogo.
+- Contador FPS: habilita a sobreposição nativa dentro da partida.
+- Tamanho do xadrez: altera o padrão visual do próprio menu; não muda a resolução interna do jogo.
 
-## Base técnica
+## Build
+
+O workflow `.github/workflows/build-android.yml` baixa o motor e o jogo, injeta as alterações Android/NDK e compila o APK para `arm64-v8a` e `armeabi-v7a`. Um APK só deve ser considerado pronto depois de o Gradle concluir e o app ser testado em aparelho.
+
+## Base técnica e dados do jogo
 
 - RSDKv5: https://github.com/RSDKModding/RSDKv5-Decompilation
 - Sonic Mania Decompilation: https://github.com/RSDKModding/Sonic-Mania-Decompilation
 - Guia de compilação: https://rsdkmodding.com/Guides/RSDKv5/Decompilation/Building/
 
-O workflow baixa o motor, o jogo e os submódulos durante a compilação. O código-fonte upstream não é copiado para este repositório.
-
-## Dados do jogo
-
-Use apenas um `Data.rsdk` obtido de uma cópia legítima sua, no dispositivo. Não faça commit nem upload do datapack original para este repositório. A decompilação não é compatível com o datapack da versão Netflix Games.
-
-## Build
-
-O workflow `.github/workflows/build-android.yml` prepara Android SDK/NDK, aplica os scripts de integração e compila APKs para `arm64-v8a` e `armeabi-v7a`. O APK é publicado nos Releases privados quando o job conclui com sucesso.
-
-**Ainda é necessário instalar e testar no Android para confirmar o comportamento em execução real.**
+Use apenas um `Data.rsdk` obtido de uma cópia legítima sua, no dispositivo. Não faça commit nem upload do datapack original para este repositório.
