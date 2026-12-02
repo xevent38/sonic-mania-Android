@@ -12,7 +12,7 @@ import android.view.View;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Xbox-style touch pad that sends real virtual keyboard events to RSDK. */
+/** Xbox-style touch pad with the D-pad, LB/RB, ABXY, START and native corner FPS HUD. */
 public final class VirtualControlsView extends View {
     private static final int UP=0x26, DOWN=0x28, LEFT=0x25, RIGHT=0x27;
     private static final int ENTER=0x0D, A=0x41, S=0x53, Q=0x51, H=0x48, C=0x43, Z=0x5A;
