@@ -176,9 +176,9 @@ swap_replacement = """#else
         const auto androidFpsNow = std::chrono::steady_clock::now();
         const auto androidFpsElapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                 androidFpsNow - androidFPSWindowStart).count();
-        if (androidFpsElapsed >= 250) {
+        if (androidFpsElapsed >= 1000) {
             androidFPSValue.store(
-                    static_cast<int>((androidFPSWindowFrames * 1000 + androidFpsElapsed / 2) / androidFpsElapsed),
+                    static_cast<int>((androidFPSWindowFrames * 1000) / androidFpsElapsed),
                     std::memory_order_relaxed);
             androidFPSWindowFrames = 0;
             androidFPSWindowStart = androidFpsNow;
