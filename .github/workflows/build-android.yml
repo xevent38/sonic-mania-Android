@@ -1,5 +1,5 @@
 name: Build Sonic Mania Android APK
-# Rebuild when the C++ menu renderer or Android View adapter changes.
+# Rebuild when the C++ menu, Android controls layout or gameplay FPS badge changes.
 
 on:
   workflow_dispatch:
