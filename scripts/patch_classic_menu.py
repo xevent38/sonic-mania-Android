@@ -369,8 +369,9 @@ egl_cpp = project / "RSDKv5/RSDK/Graphics/EGL/EGLRenderDevice.cpp"
 egl = egl_cpp.read_text(encoding="utf-8")
 android_helpers_include = '#include "../../../../dependencies/android/androidHelpers.hpp"'
 if android_helpers_include not in egl:
-    egl = replace_once(egl, "#include <chrono>",
-        "#include <chrono>\n#if RETRO_PLATFORM == RETRO_ANDROID\n" + android_helpers_include + "\n#endif",
+    android_include_anchor = "#include <ratio>\\n#include <chrono>"
+    egl = replace_once(egl, android_include_anchor,
+        android_include_anchor + "\\n" + android_helpers_include,
         "Android JNI and Swappy include")
 if "extern std::atomic<int> androidRequestedShader;" not in egl:
     egl = replace_once(egl, "extern std::atomic<int> androidFPSValue;",
