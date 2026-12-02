@@ -33,6 +33,20 @@ java_dir = project / "android/app/src/main/java/org/rems/rsdkv5"
 launcher = java_dir / "Launcher.java"
 source = launcher.read_text(encoding="utf-8")
 
+source = replace_once(source,
+    """                    if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                        basePath = result.getData().getData();
+                    }
+                    try {""",
+    """                    if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                        basePath = result.getData().getData();
+                    } else {
+                        showClassicMenu();
+                        return;
+                    }
+                    try {""",
+    "return to the menu when folder selection is cancelled")
+
 source = replace_once(source, "import android.util.Log;",
     """import android.util.Log;
 import android.content.SharedPreferences;
@@ -99,6 +113,11 @@ launcher_methods = """
     public final class ClassicMenuBridge {
         @JavascriptInterface public void startGame() {
             runOnUiThread(() -> {
+                Launcher.this.refreshStore();
+                if (basePath == null) {
+                    Launcher.this.folderPicker();
+                    return;
+                }
                 if (classicMenuView != null) classicMenuView.setVisibility(View.GONE);
                 Launcher.this.startGame(false);
             });
@@ -123,6 +142,12 @@ launcher_methods = """
         @JavascriptInterface public void setFullscreen() {
             runOnUiThread(() -> enterImmersiveMode());
         }
+        @JavascriptInterface public void openGitHub() {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/xevent38"));
+                startActivity(intent);
+            });
+        }
     }
 
 """
@@ -140,6 +165,15 @@ source = replace_once(source, "    private void startGame(boolean fromPicker) {\
             return;
         }""", "Launcher empty folder-picker result")
 launcher.write_text(source, encoding="utf-8")
+
+# Allow the GitHub avatar to load in the credits screen.
+manifest = project / "android/app/src/main/AndroidManifest.xml"
+manifest_source = manifest.read_text(encoding="utf-8")
+if "android.permission.INTERNET" not in manifest_source:
+    manifest_source = replace_once(manifest_source, "    <application",
+        '    <uses-permission android:name="android.permission.INTERNET" />\n\n    <application',
+        "profile avatar internet permission")
+    manifest.write_text(manifest_source, encoding="utf-8")
 
 # 3) Load the saved options in RSDK and leave its game surface free of the menu.
 rsdk = java_dir / "RSDK.java"

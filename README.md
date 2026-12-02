@@ -9,6 +9,9 @@ O menu HTML/CSS/JavaScript é mostrado pela Activity Android `Launcher`, antes d
 - Menu inicial: Jogar, Opções e Créditos.
 - Opções com abas Gráficos, Controles e Áudio.
 - Navegação por toque, teclado e gamepad compatível com a Gamepad API do WebView.
+- O botão Jogar abre o seletor de pastas do Android na primeira vez. Selecione a pasta principal do Sonic Mania, onde fica `Data.rsdk`.
+- O app salva a pasta e a permissão de acesso do Android; não precisa escolher novamente a cada abertura. Só será solicitado de novo se a permissão for removida ou a pasta mudar.
+- Créditos: a tela mostra o avatar público do GitHub de `xevent38`, que abre o perfil ao ser tocado, e informa “Feito com ChatGPT”.
 - O botão Jogar fecha a tela do menu e inicia o jogo nativo.
 - O menu não fica desenhado sobre a partida e não há menu de pausa sobre o jogo.
 

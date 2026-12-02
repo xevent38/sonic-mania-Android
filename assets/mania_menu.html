@@ -35,6 +35,14 @@ h2{margin:0 0 14px;font-size:clamp(28px,5vw,48px);font-style:italic;text-shadow:
 .bar{display:inline-block;width:110px;height:12px;border:2px solid currentColor;vertical-align:middle;margin-left:8px;transform:none}
 .bar b{display:block;height:100%;background:currentColor}
 #credits p{font-size:clamp(14px,2.4vw,20px);max-width:620px;background:#000a;padding:8px 16px;margin:8px 0;transform:skewX(-8deg)}
+#profileCard{display:flex;flex-direction:column;align-items:flex-start;gap:5px;max-width:560px;padding:16px 20px;background:#07143de8;border:3px solid #fff;box-shadow:7px 7px 0 #000a;transform:skewX(-3deg)}
+#avatarButton{padding:0;border:0;background:transparent;cursor:pointer;border-radius:50%;box-shadow:0 0 0 4px var(--yellow),0 0 0 8px var(--navy);margin:8px 8px 12px}
+#avatarButton img,#avatarFallback{display:block;width:112px;height:112px;border-radius:50%;object-fit:cover;background:var(--blue)}
+#avatarFallback{display:none;place-items:center;font-size:48px;color:white;border:4px solid var(--yellow)}
+#profileCard h3{font-size:clamp(21px,3vw,30px);margin:2px 0;color:var(--yellow)}
+#profileCard p{max-width:100%;margin:4px 0}
+#profileCard .creditTag{color:var(--yellow);font-weight:900}
+#avatarHint{font:12px Arial,sans-serif;opacity:.85;margin-top:3px}
 @media(prefers-reduced-motion:reduce){.btn.sel,.row.sel{animation:none}}
 </style>
 </head>
@@ -45,7 +53,7 @@ h2{margin:0 0 14px;font-size:clamp(28px,5vw,48px);font-style:italic;text-shadow:
 <section class="screen on" id="title">
   <h1><small>EDIÇÃO CLÁSSICA</small>MANIA<br>MENU</h1>
   <div id="menu"></div>
-  <div class="hint">↑ ↓ escolher · Enter confirmar · Esc voltar · toque ou controle também funciona</div>
+  <div class="hint">↑ ↓ escolher · Enter confirmar · Esc voltar · toque ou controle também funciona. Na primeira vez, Jogar pede a pasta que contém Data.rsdk.</div>
 </section>
 
 <section class="screen" id="options">
@@ -55,9 +63,17 @@ h2{margin:0 0 14px;font-size:clamp(28px,5vw,48px);font-style:italic;text-shadow:
 
 <section class="screen" id="credits">
   <h2>Créditos</h2>
-  <p>Interface e menu: código original adaptado para Android/RSDKv5.</p>
-  <p>Projeto: github.com/xevent38/sonic-mania-Android</p>
-  <p>Sonic e Sonic Mania pertencem à SEGA. Esta interface usa arte e código próprios.</p>
+  <div id="profileCard">
+    <button id="avatarButton" type="button" onclick="openGitHub()" aria-label="Abrir perfil de xevent38 no GitHub">
+      <img src="https://github.com/xevent38.png?size=256" alt="Foto de perfil do GitHub de xevent38"
+           onerror="this.style.display='none';document.getElementById('avatarFallback').style.display='grid'">
+      <span id="avatarFallback">x</span>
+    </button>
+    <h3>xevent38</h3>
+    <p>Projeto: Sonic Mania Android</p>
+    <p class="creditTag">Feito com ChatGPT</p>
+    <p id="avatarHint">Toque na foto para abrir meu GitHub.</p>
+  </div>
   <div id="cmenu" style="margin-top:18px"></div>
 </section>
 
@@ -109,6 +125,9 @@ function startGame(){
  save();
  if(window.AndroidGame){AndroidGame.startGame();}
 }
+function openGitHub(){
+ if(window.AndroidGame){AndroidGame.openGitHub();}
+}
 const MAIN=[["Jogar",startGame],["Opções",()=>openOptions("title")],["Créditos",()=>go("credits")]];
 const CREDITS=[["Voltar",back]];
 const KN=c=>c.replace("Key","").replace("Arrow","Seta ").replace("Space","Espaço").replace("Digit","");
@@ -120,9 +139,8 @@ function rows(){
   {l:"Contador de FPS",v:()=>S.fps?"Ligado":"Desligado",ch:()=>S.fps=!S.fps},
   {l:"Limite de FPS",v:()=>S.cap?S.cap:"Livre",ch:d=>{const a=[30,60,120,0];S.cap=a[(a.indexOf(S.cap)+d+4)%4]}},
   {l:"Filtro CRT",v:()=>S.crt?"Ligado":"Desligado",ch:()=>S.crt=!S.crt},
-  {l:"Tamanho do xadrez",v:()=>S.px+" px",ch:d=>S.px=Math.min(96,Math.max(16,S.px+d*8))},
   {l:"Suavização",v:()=>S.smooth?"Ligada":"Pixel puro",ch:()=>S.smooth=!S.smooth},
-  {l:"Tela cheia",v:()=>"Sempre ativa no Android",ch:()=>{if(window.AndroidGame)AndroidGame.setFullscreen();}});
+  );
  if(tab===1){
   const nm={up:"Cima",down:"Baixo",left:"Esquerda",right:"Direita",jump:"Pular",spin:"Girar",pause:"Pausar"};
   for(const k in nm)r.push({l:nm[k],v:()=>waiting===k?"Aperte uma tecla…":KN(S.keys[k]),ch:()=>{},act:()=>waiting=k});
@@ -131,6 +149,7 @@ function rows(){
  if(tab===2)r.push(
   {l:"Música",v:()=>pct(S.music),ch:d=>S.music=Math.min(100,Math.max(0,S.music+d*10))},
   {l:"Efeitos",v:()=>pct(S.sfx),ch:d=>S.sfx=Math.min(100,Math.max(0,S.sfx+d*10))});
+ r.push({l:"Restaurar padrões",v:()=>"",ch:()=>{},act:()=>{S=JSON.parse(JSON.stringify(DEF));waiting=null;tab=0;}});
  r.push({l:"Voltar",v:()=>"",ch:()=>{},act:back});
  return r;
 }
