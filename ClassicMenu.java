@@ -67,7 +67,7 @@ public final class ClassicMenu extends View {
         int[] keys=new int[7];
         for(int i=0;i<7;i++)keys[i]=prefs.getInt("key_"+i,DEFAULT_KEYS[i]);
         nativeSetSettings(nativeHandle,prefs.getBoolean("fpsVisible",true),
-                prefs.getInt("fpsLimit",60),prefs.getBoolean("crt",true),
+                prefs.getInt("fpsLimit",0),prefs.getBoolean("crt",true),
                 prefs.getInt("pixelSize",48),prefs.getBoolean("smooth",true),
                 prefs.getInt("music",70),prefs.getInt("sfx",80),keys);
     }
@@ -78,14 +78,14 @@ public final class ClassicMenu extends View {
             JSONObject j=new JSONObject(nativeSettings(nativeHandle));
             SharedPreferences.Editor e=prefs.edit();
             e.putBoolean("fpsVisible",j.optBoolean("fps",true));
-            e.putInt("fpsLimit",j.optInt("cap",60));
+            e.putInt("fpsLimit",j.optInt("cap",0));
             e.putBoolean("crt",j.optBoolean("crt",true));
             e.putInt("pixelSize",j.optInt("px",48));
             e.putBoolean("smooth",j.optBoolean("smooth",true));
             e.putInt("music",j.optInt("music",70));e.putInt("sfx",j.optInt("sfx",80));
             JSONArray a=j.optJSONArray("keys");
             if(a!=null)for(int i=0;i<Math.min(7,a.length());i++)e.putInt("key_"+i,a.optInt(i,DEFAULT_KEYS[i]));
-            e.apply();
+            e.commit();
         } catch(JSONException|RuntimeException ignored) { }
     }
 

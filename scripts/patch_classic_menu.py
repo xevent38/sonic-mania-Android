@@ -205,17 +205,48 @@ if "nativeSetFpsCap" not in rsdk_source:
         "RSDK native option declarations")
 
 apply_settings = """
+    private float getSupportedGameRefreshRate(int requestedRate) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.M) {
+            return getWindowManager().getDefaultDisplay().getRefreshRate();
+        }
+        android.view.Display display = getWindowManager().getDefaultDisplay();
+        android.view.Display.Mode[] modes = display.getSupportedModes();
+        float selected = display.getRefreshRate();
+        if (modes == null || modes.length == 0) return selected;
+
+        if (requestedRate <= 0) {
+            // AUTO: choose the highest refresh rate actually exposed by this phone.
+            for (android.view.Display.Mode mode : modes) {
+                if (mode.getRefreshRate() > selected) selected = mode.getRefreshRate();
+            }
+            return selected;
+        }
+
+        float bestAtOrBelow = -1.0f;
+        float bestAbove = Float.MAX_VALUE;
+        for (android.view.Display.Mode mode : modes) {
+            float rate = mode.getRefreshRate();
+            if (rate <= requestedRate + 0.5f && rate > bestAtOrBelow) {
+                bestAtOrBelow = rate;
+            } else if (rate > requestedRate + 0.5f && rate < bestAbove) {
+                bestAbove = rate;
+            }
+        }
+        return bestAtOrBelow > 0.0f ? bestAtOrBelow
+                : (bestAbove < Float.MAX_VALUE ? bestAbove : selected);
+    }
+
     private void applyClassicSettings() {
         SharedPreferences prefs = getSharedPreferences("classicmania_options", MODE_PRIVATE);
-        int requestedDisplayRate = prefs.getInt("fpsLimit", 60);
-        // RSDK advances game logic inside its 60 Hz loop; do not accelerate physics.
+        int requestedDisplayRate = prefs.getInt("fpsLimit", 0);
+        // Keep Sonic Mania's simulation cadence at its native 60 updates/sec.
+        // The display request is separate and is clamped to a mode this device supports.
         nativeSetFpsCap(60);
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-            android.view.WindowManager.LayoutParams windowParams = getWindow().getAttributes();
-            windowParams.preferredRefreshRate = requestedDisplayRate > 0
-                    ? (float) requestedDisplayRate : 0.0f;
-            getWindow().setAttributes(windowParams);
-        }
+        float supportedRate = getSupportedGameRefreshRate(requestedDisplayRate);
+        android.view.WindowManager.LayoutParams windowParams = getWindow().getAttributes();
+        windowParams.preferredRefreshRate = supportedRate;
+        getWindow().setAttributes(windowParams);
+
         nativeSetVideoOptions(prefs.getBoolean("crt", true), prefs.getBoolean("smooth", true));
         nativeSetAudioVolumes(prefs.getInt("music", 70), prefs.getInt("sfx", 80));
         int[] defaults = {0x26, 0x28, 0x25, 0x27, 0x5A, 0x58, 0x0D};
