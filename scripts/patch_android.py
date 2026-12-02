@@ -129,7 +129,7 @@ if "std::atomic<int> androidFPSValue" not in cpp:
     cpp = cpp.replace(setup_anchor, setup_anchor + "\nstd::atomic<int> androidFPSValue{0};", 1)
 if "nativeGetFPS" not in cpp:
     touch_anchor = "JNIEXPORT void JNICALL jnifunc(nativeOnTouch, RSDK, jint finger, jint action, jfloat x, jfloat y)"
-    fps_jni = """JNIEXPORT jint JNICALL jnifuncN(nativeGetFPS, RSDK)
+    fps_jni = """extern "C" JNIEXPORT jint JNICALL jnifuncN(nativeGetFPS, RSDK)
 {
     return static_cast<jint>(androidFPSValue.load(std::memory_order_relaxed));
 }
