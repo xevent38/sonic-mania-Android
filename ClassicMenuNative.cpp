@@ -310,7 +310,7 @@ static int touch(State &s,int action,float x,float y){
 }
 static jstring settingsJson(JNIEnv *env,const State &s){
     std::ostringstream o;o<<"{\"fps\":"<<(s.cfg.fps?"true":"false")
-    <<",\"cap\":"<<s.cfg.cap<<",\"scale\":"<<s.cfg.scale<<",\"crt\":<<(s.cfg.crt?"true":"false")
+    <<",\"cap\":"<<s.cfg.cap<<",\"scale\":"<<s.cfg.scale<<",\"crt\":"<<(s.cfg.crt?"true":"false")
     <<",\"px\":"<<s.cfg.pixel<<",\"smooth\":"<<(s.cfg.smooth?"true":"false")
     <<",\"music\":"<<s.cfg.music<<",\"sfx\":"<<s.cfg.sfx<<",\"keys\":[";
     for(int i=0;i<7;i++){if(i)o<<",";o<<s.cfg.keys[i];}o<<"]";return env->NewStringUTF(o.str().c_str());
