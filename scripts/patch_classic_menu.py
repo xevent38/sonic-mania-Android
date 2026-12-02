@@ -19,17 +19,22 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
     raise SystemExit(f"Could not safely patch {label}: expected one anchor, found {count}")
 
 
-# 1) Copy the supplied Mania Menu HTML into the Android app's local assets.
-assets_dir = project / "android/app/src/main/assets"
-assets_dir.mkdir(parents=True, exist_ok=True)
-html_source = repo / "assets/mania_menu.html"
-if not html_source.is_file():
-    raise SystemExit("Missing assets/mania_menu.html")
-(assets_dir / "mania_menu.html").write_text(
-    html_source.read_text(encoding="utf-8"), encoding="utf-8"
+# 1) Install the complete C++ menu into the Android native engine.
+native_dir = project / "dependencies/android"
+native_dir.mkdir(parents=True, exist_ok=True)
+menu_cpp = repo / "ClassicMenuNative.cpp"
+if not menu_cpp.is_file():
+    raise SystemExit("Missing ClassicMenuNative.cpp")
+(native_dir / "ClassicMenuNative.cpp").write_text(
+    menu_cpp.read_text(encoding="utf-8"), encoding="utf-8"
 )
+helper_cpp = native_dir / "androidHelpers.cpp"
+helper_source = helper_cpp.read_text(encoding="utf-8")
+include_line = '#include "ClassicMenuNative.cpp"'
+if include_line not in helper_source:
+    helper_cpp.write_text(helper_source.rstrip() + "\n\n" + include_line + "\n", encoding="utf-8")
 
-# Install the Android JavaScript bridge that connects the HTML to real game actions.
+# Java only hosts Android Canvas/input and forwards actions; menu behavior is C++.
 java_dir = project / "android/app/src/main/java/org/rems/rsdkv5"
 java_dir.mkdir(parents=True, exist_ok=True)
 menu_source = repo / "ClassicMenu.java"

@@ -4,11 +4,12 @@ Port Android baseado na decompilação comunitária de Sonic Mania e no motor na
 
 ## Menu ClassicMania antes do jogo
 
-A interface visual vem de `assets/mania_menu.html`, exibida localmente em um WebView pela Activity `Launcher`. A classe Java `ClassicMenu` liga os botões do HTML às ações Android por uma ponte JavaScript controlada.
+O menu é implementado integralmente em C++ no arquivo `ClassicMenuNative.cpp`: desenho, telas, animações, navegação, toque, teclado e lógica das opções. A classe Java `ClassicMenu` é somente um adaptador fino do Android Canvas/eventos e encaminha o botão Jogar ao Launcher.
 
-- Menu de título, opções e créditos usa a arte, CSS e navegação do arquivo Mania Menu HTML.
-- Os botões HTML chamam a ponte Java `AndroidGame`: Jogar inicia o seletor/Activity real do Android, e as opções são salvas em `SharedPreferences` para o motor RSDK.
-- Navegação por toque e teclado: setas/Enter/Esc, abas de Gráficos, Controles e Áudio, remapeamento de teclas e ajustes persistentes.
+- O menu C++ recria o visual azul/amarelo/vermelho, faixas inclinadas, fundo animado, seleção destacada e efeito CRT opcional.
+- Telas C++: Jogar, Opções e Créditos. Jogar chama o seletor real de pasta e inicia o RSDK; não existe barra de carregamento falsa.
+- Opções: FPS, limite de quadros, CRT, tamanho do pixel, suavização, remapeamento de sete teclas e volumes de música/efeitos. As preferências ficam salvas no Android.
+- Navegação por toque, setas, Enter e Esc. A tela de créditos mostra a foto pública do GitHub e abre o perfil ao tocar nela.
 - O botão Jogar abre o seletor de pastas do Android na primeira vez. Selecione a pasta principal do Sonic Mania, onde fica `Data.rsdk`.
 - O app salva a pasta e a permissão de acesso do Android; não precisa escolher novamente a cada abertura. Só será solicitado de novo se a permissão for removida ou a pasta mudar.
 - Créditos: a tela HTML mostra o avatar público do GitHub de `xevent38`; tocar na foto abre o perfil e exibe “Feito com ChatGPT”.

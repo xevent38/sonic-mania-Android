@@ -3,212 +3,163 @@ package org.rems.rsdkv5;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.net.Uri;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
-import android.webkit.JavascriptInterface;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
 /**
- * Mania Menu HTML hosted locally in an Android WebView.
- * The page owns the presentation; this bridge connects real game actions
- * and options to the Android Launcher and native RSDK engine.
+ * Thin Android adapter. The menu UI and behavior are entirely C++ in
+ * ClassicMenuNative.cpp; this View only forwards Canvas, touch and keyboard.
  */
-public final class ClassicMenu extends FrameLayout {
+public final class ClassicMenu extends View {
     private static final String PREFS = "classicmania_options";
-    private static final String[] KEY_NAMES = {
-            "up", "down", "left", "right", "jump", "spin", "pause"
-    };
-    private static final int[] DEFAULT_KEYS = {
-            0x26, 0x28, 0x25, 0x27, 0x5A, 0x58, 0x0D
-    };
+    private static final String GITHUB = "https://github.com/xevent38";
+    private static final int ACTION_START_GAME = 1;
+    private static final int ACTION_OPEN_GITHUB = 2;
+    private static final int[] DEFAULT_KEYS = {0x26,0x28,0x25,0x27,0x5A,0x58,0x0D};
+
+    private static native long nativeCreate();
+    private static native void nativeDestroy(long handle);
+    private static native void nativeDraw(long handle, Canvas canvas, int width, int height, long timeMs);
+    private static native int nativeTouch(long handle, int action, float x, float y);
+    private static native int nativeKey(long handle, int keyCode);
+    private static native String nativeSettings(long handle);
+    private static native void nativeSetSettings(long handle, boolean fps, int cap,
+            boolean crt, int pixel, boolean smooth, int music, int sfx, int[] keys);
+    private static native void nativeSetAvatar(long handle, Bitmap bitmap);
 
     private final Activity activity;
     private final Runnable playAction;
     private final SharedPreferences prefs;
-    private final WebView webView;
+    private final long nativeHandle;
+    private boolean destroyed=false;
 
     public ClassicMenu(Activity activity, Runnable playAction) {
         super(activity);
-        this.activity = activity;
-        this.playAction = playAction;
-        this.prefs = activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
+        this.activity=activity; this.playAction=playAction;
+        prefs=activity.getSharedPreferences(PREFS,Activity.MODE_PRIVATE);
 
-        setBackgroundColor(Color.rgb(11, 26, 82));
-        setFocusableInTouchMode(true);
+        // RSDK's static initializer loads libRetroEngine, which contains the menu C++.
+        try { Class.forName("org.rems.rsdkv5.RSDK",true,activity.getClassLoader()); }
+        catch(ClassNotFoundException ex){ throw new IllegalStateException("RSDK class not found",ex); }
 
-        webView = new WebView(activity);
-        webView.setBackgroundColor(Color.rgb(11, 26, 82));
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        webView.setVerticalScrollBarEnabled(false);
-        webView.setHorizontalScrollBarEnabled(false);
-
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(false);
-        settings.setJavaScriptCanOpenWindowsAutomatically(false);
-        settings.setSupportMultipleWindows(false);
-        settings.setAllowFileAccessFromFileURLs(false);
-        settings.setAllowUniversalAccessFromFileURLs(false);
-
-        webView.addJavascriptInterface(new MenuBridge(), "AndroidGame");
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return openAllowedExternalLink(request.getUrl());
-            }
-
-            @SuppressWarnings("deprecation")
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                return openAllowedExternalLink(Uri.parse(url));
-            }
-        });
-
-        addView(webView, new FrameLayout.LayoutParams(
-                LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        webView.loadUrl("file:///android_asset/mania_menu.html");
+        nativeHandle=nativeCreate();
+        loadSettings();
+        setFocusable(true);setFocusableInTouchMode(true);
+        setLayerType(View.LAYER_TYPE_HARDWARE,null);
+        setContentDescription("Menu do Sonic Mania");
+        loadAvatar();
     }
 
-    private boolean openAllowedExternalLink(Uri uri) {
-        if (uri == null) return true;
-        String scheme = uri.getScheme();
-        String host = uri.getHost();
+    private void loadSettings() {
+        int[] keys=new int[7];
+        for(int i=0;i<7;i++)keys[i]=prefs.getInt("key_"+i,DEFAULT_KEYS[i]);
+        nativeSetSettings(nativeHandle,prefs.getBoolean("fpsVisible",true),
+                prefs.getInt("fpsLimit",60),prefs.getBoolean("crt",true),
+                prefs.getInt("pixelSize",48),prefs.getBoolean("smooth",true),
+                prefs.getInt("music",70),prefs.getInt("sfx",80),keys);
+    }
 
-        if ("file".equalsIgnoreCase(scheme)) return false;
-        if ("https".equalsIgnoreCase(scheme) && "github.com".equalsIgnoreCase(host)) {
+    private void saveSettings() {
+        if(destroyed)return;
+        try {
+            JSONObject j=new JSONObject(nativeSettings(nativeHandle));
+            SharedPreferences.Editor e=prefs.edit();
+            e.putBoolean("fpsVisible",j.optBoolean("fps",true));
+            e.putInt("fpsLimit",j.optInt("cap",60));
+            e.putBoolean("crt",j.optBoolean("crt",true));
+            e.putInt("pixelSize",j.optInt("px",48));
+            e.putBoolean("smooth",j.optBoolean("smooth",true));
+            e.putInt("music",j.optInt("music",70));e.putInt("sfx",j.optInt("sfx",80));
+            JSONArray a=j.optJSONArray("keys");
+            if(a!=null)for(int i=0;i<Math.min(7,a.length());i++)e.putInt("key_"+i,a.optInt(i,DEFAULT_KEYS[i]));
+            e.apply();
+        } catch(JSONException|RuntimeException ignored) { }
+    }
+
+    private void loadAvatar() {
+        Thread t=new Thread(()->{
+            HttpURLConnection con=null;
             try {
-                activity.startActivity(new Intent(Intent.ACTION_VIEW, uri));
-            } catch (Exception ignored) {
-                // Keep the menu open if Android has no browser available.
-            }
+                con=(HttpURLConnection)new URL("https://github.com/xevent38.png?size=256").openConnection();
+                con.setConnectTimeout(5000);con.setReadTimeout(5000);con.setInstanceFollowRedirects(true);
+                try(InputStream in=con.getInputStream()){
+                    Bitmap b=BitmapFactory.decodeStream(in);
+                    if(b!=null&&!destroyed)post(()->{
+                        if(!destroyed){nativeSetAvatar(nativeHandle,b);invalidate();}
+                        else b.recycle();
+                    });
+                }
+            } catch(Exception ignored) { }
+            finally {if(con!=null)con.disconnect();}
+        },"ClassicMania-GitHub-Avatar");
+        t.setDaemon(true);t.start();
+    }
+
+    @Override protected void onDraw(Canvas c) {
+        super.onDraw(c);
+        if(!destroyed){nativeDraw(nativeHandle,c,getWidth(),getHeight(),android.os.SystemClock.uptimeMillis());postInvalidateOnAnimation();}
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        if(destroyed)return false;
+        if(e.getActionMasked()==MotionEvent.ACTION_UP){
+            int action=nativeTouch(nativeHandle,1,e.getX(),e.getY());
+            saveSettings();runAction(action);invalidate();
         }
         return true;
     }
 
-    private final class MenuBridge {
-        @JavascriptInterface
-        public void startGame() {
-            activity.runOnUiThread(() -> {
-                if (!activity.isFinishing() && playAction != null) playAction.run();
-            });
+    @Override public boolean onKeyDown(int keyCode,KeyEvent event) {
+        if(destroyed)return false;
+        int code=toVirtualKey(keyCode,event);
+        if(code!=0){
+            int action=nativeKey(nativeHandle,code);
+            saveSettings();runAction(action);invalidate();return true;
         }
+        return super.onKeyDown(keyCode,event);
+    }
 
-        @JavascriptInterface
-        public String loadOptions() {
-            JSONObject config = new JSONObject();
-            JSONObject keys = new JSONObject();
-            try {
-                config.put("fps", prefs.getBoolean("fpsVisible", true));
-                config.put("cap", prefs.getInt("fpsLimit", 60));
-                config.put("crt", prefs.getBoolean("crt", true));
-                config.put("px", prefs.getInt("pixelSize", 48));
-                config.put("smooth", prefs.getBoolean("smooth", true));
-                config.put("music", prefs.getInt("music", 70));
-                config.put("sfx", prefs.getInt("sfx", 80));
-
-                for (int i = 0; i < KEY_NAMES.length; i++) {
-                    int value = prefs.getInt("key_" + i, DEFAULT_KEYS[i]);
-                    keys.put(KEY_NAMES[i], vkToCode(value));
-                }
-                config.put("keys", keys);
-            } catch (JSONException ignored) {
-                // HTML defaults remain available if JSON creation fails.
-            }
-            return config.toString();
-        }
-
-        @JavascriptInterface
-        public void saveOptions(String json) {
-            if (json == null) return;
-            try {
-                JSONObject config = new JSONObject(json);
-                SharedPreferences.Editor edit = prefs.edit();
-
-                edit.putBoolean("fpsVisible", config.optBoolean("fps", true));
-                int cap = config.optInt("cap", 60);
-                if (cap != 0 && cap != 30 && cap != 60 && cap != 120) cap = 60;
-                edit.putInt("fpsLimit", cap);
-                edit.putBoolean("crt", config.optBoolean("crt", true));
-                edit.putInt("pixelSize", clamp(config.optInt("px", 48), 16, 96));
-                edit.putBoolean("smooth", config.optBoolean("smooth", true));
-                edit.putInt("music", clamp(config.optInt("music", 70), 0, 100));
-                edit.putInt("sfx", clamp(config.optInt("sfx", 80), 0, 100));
-
-                JSONObject keys = config.optJSONObject("keys");
-                if (keys != null) {
-                    for (int i = 0; i < KEY_NAMES.length; i++) {
-                        int keyCode = codeToVk(keys.optString(KEY_NAMES[i], ""));
-                        if (keyCode > 0) edit.putInt("key_" + i, keyCode);
-                    }
-                }
-                edit.apply();
-            } catch (JSONException ignored) {
-                // Invalid settings are ignored; the last saved configuration remains.
-            }
-        }
-
-        @JavascriptInterface
-        public void openGitHub() {
-            activity.runOnUiThread(() ->
-                    openAllowedExternalLink(Uri.parse("https://github.com/xevent38")));
+    private int toVirtualKey(int keyCode,KeyEvent event) {
+        switch(keyCode){
+            case KeyEvent.KEYCODE_DPAD_UP:return 0x26;
+            case KeyEvent.KEYCODE_DPAD_DOWN:return 0x28;
+            case KeyEvent.KEYCODE_DPAD_LEFT:return 0x25;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:return 0x27;
+            case KeyEvent.KEYCODE_ENTER:case KeyEvent.KEYCODE_NUMPAD_ENTER:return 0x0D;
+            case KeyEvent.KEYCODE_ESCAPE:case KeyEvent.KEYCODE_BACK:return 0x1B;
+            case KeyEvent.KEYCODE_SPACE:return 0x20;
+            case KeyEvent.KEYCODE_TAB:return 0x09;
+            case KeyEvent.KEYCODE_DEL:return 0x08;
+            default:
+                if(keyCode>=KeyEvent.KEYCODE_A&&keyCode<=KeyEvent.KEYCODE_Z)return 'A'+keyCode-KeyEvent.KEYCODE_A;
+                if(keyCode>=KeyEvent.KEYCODE_0&&keyCode<=KeyEvent.KEYCODE_9)return '0'+keyCode-KeyEvent.KEYCODE_0;
+                int u=event.getUnicodeChar();return u>0&&u<128?Character.toUpperCase((char)u):0;
         }
     }
 
-    private static int clamp(int value, int min, int max) {
-        return Math.max(min, Math.min(max, value));
+    private void runAction(int action) {
+        if(action==ACTION_START_GAME){if(playAction!=null)playAction.run();}
+        else if(action==ACTION_OPEN_GITHUB){
+            try{activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(GITHUB)));}
+            catch(Exception ignored){}
+        }
     }
 
-    /** Convert HTML KeyboardEvent.code to the Windows-style codes consumed by RSDK. */
-    private static int codeToVk(String code) {
-        if (code == null) return 0;
-        switch (code) {
-            case "ArrowUp": return 0x26;
-            case "ArrowDown": return 0x28;
-            case "ArrowLeft": return 0x25;
-            case "ArrowRight": return 0x27;
-            case "Enter": return 0x0D;
-            case "Space": return 0x20;
-            case "Escape": return 0x1B;
-            case "Tab": return 0x09;
-            case "Backspace": return 0x08;
-            default: break;
-        }
-        if (code.length() == 4 && code.startsWith("Key")) {
-            char letter = code.charAt(3);
-            if (letter >= 'A' && letter <= 'Z') return letter;
-        }
-        if (code.length() == 6 && code.startsWith("Digit")) {
-            char digit = code.charAt(5);
-            if (digit >= '0' && digit <= '9') return digit;
-        }
-        return 0;
-    }
-
-    private static String vkToCode(int keyCode) {
-        switch (keyCode) {
-            case 0x26: return "ArrowUp";
-            case 0x28: return "ArrowDown";
-            case 0x25: return "ArrowLeft";
-            case 0x27: return "ArrowRight";
-            case 0x0D: return "Enter";
-            case 0x20: return "Space";
-            case 0x1B: return "Escape";
-            case 0x09: return "Tab";
-            case 0x08: return "Backspace";
-            default: break;
-        }
-        if (keyCode >= 'A' && keyCode <= 'Z') return "Key" + (char) keyCode;
-        if (keyCode >= '0' && keyCode <= '9') return "Digit" + (char) keyCode;
-        return "Unidentified";
+    @Override protected void onDetachedFromWindow() {
+        if(!destroyed){destroyed=true;nativeDestroy(nativeHandle);}
+        super.onDetachedFromWindow();
     }
 }

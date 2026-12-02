@@ -1,5 +1,5 @@
 name: Build Sonic Mania Android APK
-# Rebuild when the Android bridge or supplied Mania Menu HTML changes.
+# Rebuild when the C++ menu renderer or Android View adapter changes.
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ on:
       - "scripts/patch_android.py"
       - "scripts/patch_classic_menu.py"
       - "ClassicMenu.java"
-      - "assets/mania_menu.html"
+      - "ClassicMenuNative.cpp"
       - "TouchModInstaller.java"
       - "VirtualControlsView.java"
       - "assets/xbox_touch.png.b64"
