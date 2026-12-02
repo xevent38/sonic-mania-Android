@@ -9,7 +9,7 @@ on:
       - ".github/workflows/build-android.yml"
       - "scripts/patch_android.py"
       - "scripts/patch_classic_menu.py"
-      - "assets/mania_menu.html"
+      - "ClassicMenu.java"
       - "TouchModInstaller.java"
       - "VirtualControlsView.java"
       - "assets/xbox_touch.png.b64"

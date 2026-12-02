@@ -19,47 +19,26 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
     raise SystemExit(f"Could not safely patch {label}: expected one anchor, found {count}")
 
 
-# 1) Bundle the menu as a local/offline Android asset.
-menu_source = repo / "assets" / "mania_menu.html"
-if not menu_source.is_file():
-    raise SystemExit("Missing assets/mania_menu.html")
-assets_dir = project / "android/app/src/main/assets"
-assets_dir.mkdir(parents=True, exist_ok=True)
-(assets_dir / "mania_menu.html").write_text(menu_source.read_text(encoding="utf-8"), encoding="utf-8")
-
+# 1) Install the real Android menu class. No HTML or WebView is used.
 java_dir = project / "android/app/src/main/java/org/rems/rsdkv5"
+java_dir.mkdir(parents=True, exist_ok=True)
+menu_source = repo / "ClassicMenu.java"
+if not menu_source.is_file():
+    raise SystemExit("Missing ClassicMenu.java")
+(java_dir / "ClassicMenu.java").write_text(menu_source.read_text(encoding="utf-8"), encoding="utf-8")
 
-# 2) Show the HTML menu in Launcher, before the native RSDK activity starts.
+# 2) Show the native Android menu before starting the RSDK game Activity.
 launcher = java_dir / "Launcher.java"
 source = launcher.read_text(encoding="utf-8")
 
-source = replace_once(source,
-    """                    if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
-                        basePath = result.getData().getData();
-                    }
-                    try {""",
-    """                    if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
-                        basePath = result.getData().getData();
-                    } else {
-                        showClassicMenu();
-                        return;
-                    }
-                    try {""",
-    "return to the menu when folder selection is cancelled")
-
 source = replace_once(source, "import android.util.Log;",
     """import android.util.Log;
-import android.content.SharedPreferences;
-import android.view.View;
-import android.widget.FrameLayout;
-import android.webkit.JavascriptInterface;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;""", "Launcher WebView imports")
+import android.content.pm.ActivityInfo;
+import android.view.View;""", "Launcher native menu imports")
 
 source = replace_once(source, "    public static Launcher instance = null;",
     """    public static Launcher instance = null;
-    private WebView classicMenuView;""", "Launcher menu field")
+    private ClassicMenu classicMenuView;""", "Launcher native menu field")
 
 source = replace_once(source, """        if (canRun)
             startGame(false);""",
@@ -68,8 +47,44 @@ source = replace_once(source, """        if (canRun)
             showClassicMenu();
         }""", "Launcher initial screen")
 
+# The folder picker stores Android's persistable URI permission. The saved URI
+# and permission are reused automatically on every later launch.
+folder_begin = "        folderLauncher = registerForActivityResult("
+folder_end = "        gameLauncher = registerForActivityResult("
+folder_start = source.find(folder_begin)
+folder_stop = source.find(folder_end, folder_start)
+if folder_start < 0 or folder_stop < 0:
+    raise SystemExit("Could not safely locate Launcher folder picker callback")
+folder_callback = """        folderLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() != Activity.RESULT_OK
+                            || result.getData() == null
+                            || result.getData().getData() == null) {
+                        showClassicMenu();
+                        return;
+                    }
+
+                    basePath = result.getData().getData();
+                    int grantedFlags = result.getData().getFlags() & takeFlags;
+                    try {
+                        getContentResolver().takePersistableUriPermission(basePath, grantedFlags);
+                    } catch (Exception e) {
+                        basePath = null;
+                        refreshStore();
+                        showClassicMenu();
+                        return;
+                    }
+                    refreshStore();
+                    startGame(true);
+                });
+
+"""
+source = source[:folder_start] + folder_callback + source[folder_stop:]
+
 launcher_methods = """
     private void enterImmersiveMode() {
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -81,90 +96,70 @@ launcher_methods = """
 
     private void showClassicMenu() {
         enterImmersiveMode();
-        FrameLayout root = new FrameLayout(this);
-        classicMenuView = new WebView(this);
-        classicMenuView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        classicMenuView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        WebSettings settings = classicMenuView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
-        settings.setAllowContentAccess(false);
-        settings.setJavaScriptCanOpenWindowsAutomatically(false);
-        classicMenuView.addJavascriptInterface(new ClassicMenuBridge(), "AndroidGame");
-        classicMenuView.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                view.evaluateJavascript("syncNative();", null);
-            }
-        });
-        root.addView(classicMenuView, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT));
-        setContentView(root);
-        classicMenuView.loadUrl("file:///android_asset/mania_menu.html");
-    }
-
-    private SharedPreferences classicSettings() {
-        return getSharedPreferences("classicmania_options", MODE_PRIVATE);
-    }
-
-    /** Settings are persisted here and applied by RSDK when the game activity starts. */
-    public final class ClassicMenuBridge {
-        @JavascriptInterface public void startGame() {
-            runOnUiThread(() -> {
-                Launcher.this.refreshStore();
-                if (basePath == null) {
-                    Launcher.this.folderPicker();
-                    return;
-                }
-                if (classicMenuView != null) classicMenuView.setVisibility(View.GONE);
-                Launcher.this.startGame(false);
-            });
-        }
-        @JavascriptInterface public void setFpsVisible(boolean enabled) {
-            classicSettings().edit().putBoolean("fpsVisible", enabled).apply();
-        }
-        @JavascriptInterface public void setFPSLimit(int fps) {
-            classicSettings().edit().putInt("fpsLimit", fps).apply();
-        }
-        @JavascriptInterface public void setVideoOptions(boolean crt, boolean smooth) {
-            classicSettings().edit().putBoolean("crt", crt).putBoolean("smooth", smooth).apply();
-        }
-        @JavascriptInterface public void setAudioVolumes(int music, int sfx) {
-            classicSettings().edit().putInt("music", music).putInt("sfx", sfx).apply();
-        }
-        @JavascriptInterface public void setKeyMap(int action, int keyCode) {
-            if (action >= 0 && action < 7 && keyCode > 0 && keyCode <= 65535) {
-                classicSettings().edit().putInt("key_" + action, keyCode).apply();
-            }
-        }
-        @JavascriptInterface public void setFullscreen() {
-            runOnUiThread(() -> enterImmersiveMode());
-        }
-        @JavascriptInterface public void openGitHub() {
-            runOnUiThread(() -> {
-                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/xevent38"));
-                startActivity(intent);
-            });
-        }
+        classicMenuView = new ClassicMenu(this, () -> startGame(false));
+        setContentView(classicMenuView);
     }
 
 """
 source = replace_once(source, "    private void quit(int code) {",
-    launcher_methods + "    private void quit(int code) {", "Launcher menu methods")
+    launcher_methods + "    private void quit(int code) {", "native Launcher menu methods")
 
-# Return to the menu if folder selection is cancelled or no URI was selected.
-source = source.replace("                        quit(3);", "                        showClassicMenu();")
-source = replace_once(source, "    private void startGame(boolean fromPicker) {\n\n        refreshStore();",
-    """    private void startGame(boolean fromPicker) {
+# Replace the old five-second confirmation dialog with a direct launch.
+start_marker = "    private void startGame(boolean fromPicker) {"
+end_marker = "    private void folderPicker() {"
+start_at = source.find(start_marker)
+end_at = source.find(end_marker, start_at)
+if start_at < 0 or end_at < 0:
+    raise SystemExit("Could not safely locate Launcher.startGame/folderPicker methods")
 
+start_game_method = """
+    private void startGame(boolean fromPicker) {
         refreshStore();
-        if (fromPicker && basePath == null) {
+
+        if (basePath == null) {
+            if (fromPicker) showClassicMenu();
+            else folderPicker();
+            return;
+        }
+
+        boolean hasPersistedAccess = false;
+        for (UriPermission permission : getContentResolver().getPersistedUriPermissions()) {
+            if (permission.getUri().equals(basePath)
+                    && permission.isReadPermission()
+                    && permission.isWritePermission()) {
+                hasPersistedAccess = true;
+                break;
+            }
+        }
+
+        // If Android's permission was revoked, request the folder only again then.
+        if (!hasPersistedAccess) {
+            folderPicker();
+            return;
+        }
+
+        DocumentFile root = DocumentFile.fromTreeUri(this, basePath);
+        if (root == null || !root.isDirectory()) {
+            basePath = null;
+            refreshStore();
             showClassicMenu();
             return;
-        }""", "Launcher empty folder-picker result")
+        }
+
+        Intent intent = new Intent(this, RSDK.class);
+        intent.setData(basePath);
+        intent.setFlags(takeFlags | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        grantUriPermission(getApplicationContext().getPackageName() + ".RSDK", basePath,
+                takeFlags | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+
+        instance = this;
+        gameLauncher.launch(intent);
+    }
+
+"""
+source = source[:start_at] + start_game_method + source[end_at:]
 launcher.write_text(source, encoding="utf-8")
+
 
 # Allow the GitHub avatar to load in the credits screen.
 manifest = project / "android/app/src/main/AndroidManifest.xml"

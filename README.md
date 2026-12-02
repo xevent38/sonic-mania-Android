@@ -4,9 +4,9 @@ Port Android baseado na decompilação comunitária de Sonic Mania e no motor na
 
 ## Menu ClassicMania antes do jogo
 
-O menu HTML/CSS/JavaScript é mostrado pela Activity Android `Launcher`, antes de iniciar a Activity de jogo `RSDK`.
+O menu é uma interface nativa Android em Java, exibida pela Activity `Launcher` antes de iniciar a Activity de jogo `RSDK`. Não usa HTML, JavaScript ou WebView.
 
-- Menu inicial: Jogar, Opções e Créditos.
+- Menu inicial com botões Android reais: Jogar, Opções e Créditos.
 - Opções com abas Gráficos, Controles e Áudio.
 - Navegação por toque, teclado e gamepad compatível com a Gamepad API do WebView.
 - O botão Jogar abre o seletor de pastas do Android na primeira vez. Selecione a pasta principal do Sonic Mania, onde fica `Data.rsdk`.
