@@ -1,42 +1,47 @@
-# Menu ClassicMania — integração Android
+# Menu ClassicMania — fluxo pré-jogo
 
-## Como está integrado
+## Comportamento desejado
 
-A interface enviada em HTML/CSS/JavaScript foi adicionada como `assets/mania_menu.html`. O workflow a copia para os assets do projeto Android upstream. O aplicativo a exibe em um WebView transparente sobre a superfície de jogo do RSDKv5.
+O menu ClassicMania aparece **antes** do Sonic Mania, dentro da Activity Android `Launcher`. Ao escolher **Jogar**, a tela do menu é fechada e o aplicativo inicia a Activity nativa `RSDK`.
 
-O jogo continua sendo executado pelo motor nativo C++/Android. A função `startGame()` não cria um canvas substituto: chama a ponte Android para despausar o RSDK e ocultar o WebView. O botão MENU nos controles virtuais reabre a tela de pausa.
+O menu não é exibido sobre a partida e não funciona como menu de pausa. O jogo continua sendo renderizado e executado pelo motor nativo RSDKv5.
 
-## Telas
+## Telas do menu pré-jogo
 
 - Menu inicial: Jogar, Opções e Créditos.
-- Opções com abas Gráficos, Controles e Áudio.
-- Pausa: Continuar, Opções e Voltar ao menu inicial.
-- Navegação por toque, teclado e Gamepad API do WebView.
+- Opções: abas Gráficos, Controles e Áudio.
+- Navegação: toque, teclado e gamepad suportado pelo WebView.
+- Configurações persistidas em armazenamento local do WebView e SharedPreferences do Android.
 
-O visual mantém o fundo xadrez animado, faixas diagonais, botões inclinados e filtro de linhas CRT. A fonte externa foi removida para que o menu funcione offline.
+O visual mantém o fundo xadrez animado, faixas diagonais, botões inclinados e filtro de linhas CRT. A interface é carregada localmente, sem depender de internet.
 
-## Integrações nativas
+## O que aparece durante a partida
 
-- **FPS:** `AndroidGame.getFPS()` consulta JNI `nativeGetFPS()`. A medição vem das trocas EGL/Swappy concluídas no renderizador Android; não é o FPS do WebView. A sobreposição `VirtualControlsView` exibe o valor também durante o gameplay.
-- **Limite de FPS:** altera `RenderDevice::CheckFPSCap()`/pacing e o intervalo Swappy do RSDK.
-- **CRT/suavização:** seleciona os shaders nativos RSDK no thread de renderização.
-- **Pausa:** sinaliza o loop RSDK para definir `engine.hardPause` e pausar/retomar áudio.
-- **Áudio:** música/streams e efeitos são escalados separadamente no mixer nativo.
-- **Controles:** a ponte grava remapeamentos e os aplica às teclas do teclado Android.
+Somente os recursos nativos de gameplay continuam sobre o jogo:
 
-O jogo já tinha suporte nativo a gamepad via Paddleboat/RSDK; o menu usa a Gamepad API do WebView para navegação quando o Android WebView expõe o controle.
+- Contador de FPS lido por JNI e medido a partir de trocas de buffer EGL/Swappy concluídas.
+- Controle FPS ON/OFF para mostrar/ocultar o contador.
+- D-pad, ABXY, START e MODS existentes.
 
-## Opções com escopo visual do menu
+Não há WebView, botão MENU ou painel de pausa cobrindo a imagem do jogo.
 
-A opção “Tamanho do xadrez” altera o tamanho dos quadrados do fundo do menu. Ela não muda a resolução interna nem a escala de pixels do jogo. O Android permanece em tela cheia imersiva, como no host original.
+## Opções aplicadas ao motor nativo
 
-## Arquivos alterados/adicionados
+- Limite FPS: pacing do loop RSDK e intervalo Swappy.
+- CRT/suavização: shaders integrados do renderizador RSDK.
+- Áudio: volumes separados de música/streams e efeitos no mixer.
+- Controles: teclas Android remapeadas para ações do jogo.
+- FPS visível: preferência compartilhada entre a Launcher e a sobreposição nativa.
 
-- `assets/mania_menu.html`: interface e navegação do menu.
-- `VirtualControlsView.java`: botão MENU e contador FPS nativo, preservando MODS e START.
-- `scripts/patch_classic_menu.py`: injeta o WebView e a ponte Java/JNI/C++ no RSDKv5 obtido pelo workflow.
-- `.github/workflows/build-android.yml`: executa o novo script após o patch Android existente.
+“Tamanho do xadrez” afeta somente o fundo do menu; não modifica a resolução do jogo.
+
+## Arquivos principais
+
+- `assets/mania_menu.html`: menu que aparece antes do jogo.
+- `scripts/patch_classic_menu.py`: instala o WebView na Launcher e aplica as preferências ao RSDK.
+- `VirtualControlsView.java`: mantém controles de gameplay e FPS; não contém o menu.
+- `.github/workflows/build-android.yml`: executa o patch durante o build Android.
 
 ## Verificação
 
-O build de CI #69 compilou e publicou o APK. O build #70 valida a revisão que aplica o shader no próprio thread de renderização. Ainda é necessário testar a instalação e o comportamento real em um aparelho Android; o sucesso do Gradle não comprova o funcionamento em todos os dispositivos.
+A compilação anterior #70 validou a integração com o menu como overlay. Esta revisão reposiciona o menu para a Launcher e remove o painel de gameplay. É necessário compilar novamente e testar no aparelho para verificar o comportamento completo.
