@@ -48,8 +48,8 @@ audio_source = repo / "assets/audio"
 audio_target = project / "android/app/src/main/assets/classicmania"
 audio_target.mkdir(parents=True, exist_ok=True)
 for source_name, target_name in (
-    ("menu_click.mp3", "menu_click.mp3"),
-    ("menu_background.mp3", "menu_background.mp3"),
+    ("som_botao_menu_eletronico.mp3", "menu_click.mp3"),
+    ("sonic_mania_style_eletronico.mp3", "menu_background.mp3"),
 ):
     source_audio = audio_source / source_name
     if source_audio.is_file():
