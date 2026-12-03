@@ -126,6 +126,13 @@ public final class ClassicMenu extends View {
         }
     }
 
+    public boolean isFPSVisible() {
+        if (destroyed) return prefs.getBoolean("fpsVisible", true);
+        boolean visible = nativeGetFPSVisible(nativeHandle);
+        prefs.edit().putBoolean("fpsVisible", visible).commit();
+        return visible;
+    }
+
     private void loadAvatar() {
         Thread t=new Thread(()->{
             HttpURLConnection con=null;

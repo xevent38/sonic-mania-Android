@@ -162,6 +162,10 @@ start_game_method = """
         }
 
         Intent intent = new Intent(this, RSDK.class);
+        boolean fpsVisible = classicMenuView != null
+                ? classicMenuView.isFPSVisible()
+                : getSharedPreferences("classicmania_options", MODE_PRIVATE).getBoolean("fpsVisible", true);
+        intent.putExtra("classicmania_fps_visible", fpsVisible);
         intent.setData(basePath);
         intent.setFlags(takeFlags | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         grantUriPermission(getApplicationContext().getPackageName() + ".RSDK", basePath,
@@ -240,6 +244,10 @@ apply_settings = """
 
     private void applyClassicSettings() {
         SharedPreferences prefs = getSharedPreferences("classicmania_options", MODE_PRIVATE);
+        boolean fpsVisible = getIntent().getBooleanExtra("classicmania_fps_visible",
+                prefs.getBoolean("fpsVisible", true));
+        // This is the authoritative value handed off by the pre-game menu.
+        prefs.edit().putBoolean("fpsVisible", fpsVisible).commit();
         int requestedDisplayRate = prefs.getInt("fpsLimit", 0);
         // Render buffer scale is separate from simulation speed and display refresh.
         nativeSetRenderScale(prefs.getInt("renderScale", 100));

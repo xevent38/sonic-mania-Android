@@ -99,7 +99,13 @@ public final class VirtualControlsView extends View {
     }
     /** Large yellow in-game FPS badge matching the supplied reference image. */
     private void fpsBadge(Canvas c,float w,float h){
-        if(!fpsEnabled)return;
+        // Read the persisted value at draw time too; do not depend only on a cached flag.
+        boolean savedVisibility=fpsPrefs.getBoolean("fpsVisible",true);
+        if(savedVisibility!=fpsEnabled){
+            fpsEnabled=savedVisibility;
+            if(!fpsEnabled)fpsValue=0;
+        }
+        if(!savedVisibility)return;
         String label="FPS "+fpsValue;
         paint.setTypeface(Typeface.create(Typeface.DEFAULT,Typeface.BOLD));
         paint.setTextAlign(Paint.Align.LEFT);
@@ -118,6 +124,15 @@ public final class VirtualControlsView extends View {
     }
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);
+        boolean savedVisibility=fpsPrefs.getBoolean("fpsVisible",true);
+        if(savedVisibility!=fpsEnabled){
+            fpsEnabled=savedVisibility;
+            if(!fpsEnabled)fpsValue=0;
+            else {
+                try { fpsValue=RSDK.nativeGetFPS(); }
+                catch(UnsatisfiedLinkError ignored) { fpsValue=0; }
+            }
+        }
         float w=getWidth(),h=getHeight(),r=u()*.072f,dx=w*.14f,dy=h*.715f;
         paint.setColor(0x77505050); c.drawCircle(dx,dy,r*2.15f,paint);
         paint.setColor(0xbbeeeeee);
