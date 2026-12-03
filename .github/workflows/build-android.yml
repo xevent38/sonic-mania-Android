@@ -14,6 +14,7 @@ on:
       - "TouchModInstaller.java"
       - "VirtualControlsView.java"
       - "assets/xbox_touch.png.b64"
+      - "assets/audio/**"
 
 permissions:
   contents: write

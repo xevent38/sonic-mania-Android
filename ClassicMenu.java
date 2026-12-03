@@ -7,6 +7,12 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.net.Uri;
+import android.content.res.AssetFileDescriptor;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
+import android.media.SoundPool;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -16,6 +22,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.InputStream;
+import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
@@ -46,6 +53,15 @@ public final class ClassicMenu extends View {
     private final SharedPreferences prefs;
     private final long nativeHandle;
     private boolean destroyed=false;
+    private final Handler audioHandler=new Handler(Looper.getMainLooper());
+    private SoundPool menuClickPool;
+    private int menuClickSoundId=0;
+    private boolean menuClickReady=false;
+    private MediaPlayer menuMusicPlayer;
+    private boolean menuAttached=false;
+    private boolean menuMusicPrepared=false;
+    private boolean gameLaunchRequested=false;
+    private final Runnable releaseAudioRunnable=this::releaseMenuAudio;
 
     public ClassicMenu(Activity activity, Runnable playAction) {
         super(activity);
@@ -58,6 +74,7 @@ public final class ClassicMenu extends View {
 
         nativeHandle=nativeCreate();
         loadSettings();
+        initializeMenuAudio();
         setFocusable(true);setFocusableInTouchMode(true);
         setLayerType(View.LAYER_TYPE_HARDWARE,null);
         setContentDescription("Menu do Sonic Mania");
@@ -133,6 +150,90 @@ public final class ClassicMenu extends View {
         return visible;
     }
 
+
+    private void initializeMenuAudio() {
+        AudioAttributes sfxAttributes=new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+        menuClickPool=new SoundPool.Builder()
+                .setMaxStreams(4)
+                .setAudioAttributes(sfxAttributes)
+                .build();
+        menuClickPool.setOnLoadCompleteListener((pool,sampleId,status)->{
+            if(sampleId==menuClickSoundId && status==0)menuClickReady=true;
+        });
+        try(AssetFileDescriptor click=activity.getAssets().openFd("classicmania/menu_click.mp3")){
+            menuClickSoundId=menuClickPool.load(click,1);
+        }catch(IOException|IllegalStateException ex){
+            menuClickPool.release();
+            menuClickPool=null;
+        }
+
+        try{
+            MediaPlayer player=new MediaPlayer();
+            AudioAttributes musicAttributes=new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build();
+            player.setAudioAttributes(musicAttributes);
+            try(AssetFileDescriptor music=activity.getAssets().openFd("classicmania/menu_background.mp3")){
+                player.setDataSource(music.getFileDescriptor(),music.getStartOffset(),music.getLength());
+            }
+            float volume=Math.max(0,Math.min(100,prefs.getInt("music",70)))/100.0f;
+            player.setVolume(volume,volume);
+            player.setLooping(true);
+            player.setOnPreparedListener(mp->{
+                menuMusicPrepared=true;
+                startMenuMusicIfReady();
+            });
+            player.setOnErrorListener((mp,what,extra)->{
+                menuMusicPrepared=false;
+                return true;
+            });
+            menuMusicPlayer=player;
+            player.prepareAsync();
+        }catch(IOException|IllegalArgumentException|IllegalStateException ex){
+            if(menuMusicPlayer!=null){
+                try{menuMusicPlayer.release();}catch(Exception ignored){}
+                menuMusicPlayer=null;
+            }
+        }
+    }
+
+    private void playMenuClick() {
+        if(menuClickPool==null || !menuClickReady || menuClickSoundId==0)return;
+        float volume=Math.max(0,Math.min(100,prefs.getInt("sfx",80)))/100.0f;
+        if(volume>0)menuClickPool.play(menuClickSoundId,volume,volume,1,0,1.0f);
+    }
+
+    private void startMenuMusicIfReady() {
+        if(!menuAttached || destroyed || gameLaunchRequested || !menuMusicPrepared
+                || menuMusicPlayer==null)return;
+        try{if(!menuMusicPlayer.isPlaying())menuMusicPlayer.start();}
+        catch(IllegalStateException ignored){}
+    }
+
+    private void stopMenuMusic() {
+        if(menuMusicPlayer==null)return;
+        try{if(menuMusicPlayer.isPlaying())menuMusicPlayer.pause();}
+        catch(IllegalStateException ignored){}
+    }
+
+    private void releaseMenuAudio() {
+        menuMusicPrepared=false;
+        if(menuMusicPlayer!=null){
+            try{menuMusicPlayer.stop();}catch(IllegalStateException ignored){}
+            menuMusicPlayer.release();
+            menuMusicPlayer=null;
+        }
+        if(menuClickPool!=null){
+            menuClickPool.release();
+            menuClickPool=null;
+        }
+        menuClickReady=false;
+    }
+
     private void loadAvatar() {
         Thread t=new Thread(()->{
             HttpURLConnection con=null;
@@ -152,6 +253,13 @@ public final class ClassicMenu extends View {
         t.setDaemon(true);t.start();
     }
 
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        menuAttached=true;
+        audioHandler.removeCallbacks(releaseAudioRunnable);
+        startMenuMusicIfReady();
+    }
+
     @Override protected void onDraw(Canvas c) {
         super.onDraw(c);
         if(!destroyed){nativeDraw(nativeHandle,c,getWidth(),getHeight(),android.os.SystemClock.uptimeMillis());postInvalidateOnAnimation();}
@@ -161,6 +269,7 @@ public final class ClassicMenu extends View {
         if(destroyed)return false;
         if(e.getActionMasked()==MotionEvent.ACTION_UP){
             int action=nativeTouch(nativeHandle,1,e.getX(),e.getY());
+            playMenuClick();
             saveSettings();runAction(action);invalidate();
         }
         return true;
@@ -171,6 +280,7 @@ public final class ClassicMenu extends View {
         int code=toVirtualKey(keyCode,event);
         if(code!=0){
             int action=nativeKey(nativeHandle,code);
+            playMenuClick();
             saveSettings();runAction(action);invalidate();return true;
         }
         return super.onKeyDown(keyCode,event);
@@ -195,7 +305,14 @@ public final class ClassicMenu extends View {
     }
 
     private void runAction(int action) {
-        if(action==ACTION_START_GAME){if(playAction!=null)playAction.run();}
+        if(action==ACTION_START_GAME){
+            if(!gameLaunchRequested){
+                gameLaunchRequested=true;
+                stopMenuMusic();
+                // Let the menu click sound be heard before replacing the menu Activity.
+                audioHandler.postDelayed(()->{if(playAction!=null)playAction.run();},260);
+            }
+        }
         else if(action==ACTION_OPEN_GITHUB){
             try{activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(GITHUB)));}
             catch(Exception ignored){}
@@ -203,6 +320,10 @@ public final class ClassicMenu extends View {
     }
 
     @Override protected void onDetachedFromWindow() {
+        menuAttached=false;
+        stopMenuMusic();
+        audioHandler.removeCallbacks(releaseAudioRunnable);
+        audioHandler.postDelayed(releaseAudioRunnable,650);
         if(!destroyed){destroyed=true;nativeDestroy(nativeHandle);}
         super.onDetachedFromWindow();
     }

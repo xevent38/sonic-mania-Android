@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Install ClassicMania as the pre-game launcher menu; keep only FPS in-game."""
 from pathlib import Path
+import shutil
 import sys
 
 if len(sys.argv) != 2:
@@ -41,6 +42,20 @@ menu_source = repo / "ClassicMenu.java"
 if not menu_source.is_file():
     raise SystemExit("Missing ClassicMenu.java")
 (java_dir / "ClassicMenu.java").write_text(menu_source.read_text(encoding="utf-8"), encoding="utf-8")
+
+# Package optional menu audio. The Java menu safely skips either sound when absent.
+audio_source = repo / "assets/audio"
+audio_target = project / "android/app/src/main/assets/classicmania"
+audio_target.mkdir(parents=True, exist_ok=True)
+for source_name, target_name in (
+    ("menu_click.mp3", "menu_click.mp3"),
+    ("menu_background.mp3", "menu_background.mp3"),
+):
+    source_audio = audio_source / source_name
+    if source_audio.is_file():
+        shutil.copy2(source_audio, audio_target / target_name)
+    else:
+        print(f"Menu audio not installed yet: {source_audio}")
 
 # 2) Show the native Android menu before starting the RSDK game Activity.
 launcher = java_dir / "Launcher.java"

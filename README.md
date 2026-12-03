@@ -2,6 +2,13 @@
 
 Port Android baseado na decompilação comunitária de Sonic Mania e no motor nativo RSDKv5.
 
+## Áudio do menu
+
+- O arquivo `assets/audio/menu_click.mp3` é tocado a cada toque ou comando de navegação/seleção.
+- O arquivo `assets/audio/menu_background.mp3` toca em loop somente no menu e para ao iniciar a partida.
+- Os volumes usam as opções Música e Efeitos já existentes.
+- Os dois MP3s precisam estar nessa pasta para entrarem no APK.
+
 ## Menu ClassicMania antes do jogo
 
 O menu é implementado integralmente em C++ no arquivo `ClassicMenuNative.cpp`: desenho, telas, animações, navegação, toque, teclado e lógica das opções. A classe Java `ClassicMenu` é somente um adaptador fino do Android Canvas/eventos e encaminha o botão Jogar ao Launcher.
