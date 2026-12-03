@@ -172,6 +172,7 @@ public final class ClassicMenu extends View {
 
         try{
             MediaPlayer player=new MediaPlayer();
+            menuMusicPlayer=player;
             AudioAttributes musicAttributes=new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_GAME)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
@@ -191,7 +192,6 @@ public final class ClassicMenu extends View {
                 menuMusicPrepared=false;
                 return true;
             });
-            menuMusicPlayer=player;
             player.prepareAsync();
         }catch(IOException|IllegalArgumentException|IllegalStateException ex){
             if(menuMusicPlayer!=null){
