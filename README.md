@@ -21,7 +21,7 @@ O menu é implementado integralmente em C++ no arquivo `ClassicMenuNative.cpp`: 
 - Contador de FPS nativo, calculado a partir de trocas EGL/Swappy concluídas pelo renderizador.
 - Controles virtuais posicionados conforme a referência: D-pad à esquerda; LB/RB na parte superior; Y/X/B/A e START à direita; MODS continua disponível.
 - FPS real do motor em destaque amarelo no canto superior esquerdo da partida, com controle FPS ON/OFF separado.
-- As opções feitas no menu são gravadas imediatamente em SharedPreferences e carregadas pela Activity RSDK antes de iniciar o motor; o botão FPS durante a partida também atualiza a mesma preferência.
+- As opções feitas no menu são gravadas imediatamente em SharedPreferences e carregadas pela Activity RSDK antes de iniciar o motor. A visibilidade do FPS é salva diretamente a partir do estado nativo do menu e o HUD escuta alterações dessa preferência.
 
 O menu pré-jogo guarda as opções no armazenamento privado do app. A Activity RSDK aplica essas configurações antes do início do motor.
 

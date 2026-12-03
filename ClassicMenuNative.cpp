@@ -336,6 +336,9 @@ extern "C" JNIEXPORT jint JNICALL Java_org_rems_rsdkv5_ClassicMenu_nativeKey(JNI
 extern "C" JNIEXPORT jstring JNICALL Java_org_rems_rsdkv5_ClassicMenu_nativeSettings(JNIEnv *e,jclass,jlong h){
     State *s=reinterpret_cast<State*>(h);return s?settingsJson(e,*s):e->NewStringUTF("{}");
 }
+extern "C" JNIEXPORT jboolean JNICALL Java_org_rems_rsdkv5_ClassicMenu_nativeGetFPSVisible(JNIEnv*,jclass,jlong h){
+    State *s=reinterpret_cast<State*>(h);return (s && s->cfg.fps)?JNI_TRUE:JNI_FALSE;
+}
 extern "C" JNIEXPORT void JNICALL Java_org_rems_rsdkv5_ClassicMenu_nativeSetSettings(JNIEnv *e,jclass,jlong h,
         jboolean fps,jint cap,jint scale,jboolean crt,jint pixel,jboolean smooth,jint music,jint sfx,jintArray keys){
     State *s=reinterpret_cast<State*>(h);if(!s)return;

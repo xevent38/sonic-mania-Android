@@ -193,6 +193,7 @@ rsdk_source = replace_once(rsdk_source, "import android.content.ContentProviderC
     "RSDK SharedPreferences import")
 
 native_decls = """
+    public static native boolean nativeGetFPSVisible(long handle);
     public static native void nativeSetFpsCap(int fps);
     public static native void nativeSetRenderScale(int scalePercent);
     public static native void nativeSetVideoOptions(boolean crt, boolean smooth);

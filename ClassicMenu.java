@@ -36,6 +36,7 @@ public final class ClassicMenu extends View {
     private static native int nativeTouch(long handle, int action, float x, float y);
     private static native int nativeKey(long handle, int keyCode);
     private static native String nativeSettings(long handle);
+    private static native boolean nativeGetFPSVisible(long handle);
     private static native void nativeSetSettings(long handle, boolean fps, int cap, int scale,
             boolean crt, int pixel, boolean smooth, int music, int sfx, int[] keys);
     private static native void nativeSetAvatar(long handle, Bitmap bitmap);
@@ -104,10 +105,13 @@ public final class ClassicMenu extends View {
 
     private void saveSettings() {
         if(destroyed)return;
+        // Save this toggle from the native state directly. It must not depend on
+        // parsing the optional JSON snapshot used by the other settings.
+        boolean fpsVisible=nativeGetFPSVisible(nativeHandle);
+        prefs.edit().putBoolean("fpsVisible",fpsVisible).commit();
         try {
             JSONObject j=new JSONObject(nativeSettings(nativeHandle));
             SharedPreferences.Editor e=prefs.edit();
-            e.putBoolean("fpsVisible",j.optBoolean("fps",true));
             e.putInt("fpsLimit",j.optInt("cap",0));
             e.putInt("renderScale",j.optInt("scale",100));
             e.putBoolean("crt",j.optBoolean("crt",true));
@@ -117,7 +121,9 @@ public final class ClassicMenu extends View {
             JSONArray a=j.optJSONArray("keys");
             if(a!=null)for(int i=0;i<Math.min(7,a.length());i++)e.putInt("key_"+i,a.optInt(i,DEFAULT_KEYS[i]));
             e.commit();
-        } catch(JSONException|RuntimeException ignored) { }
+        } catch(JSONException|RuntimeException ignored) {
+            // FPS visibility was already committed above and remains reliable.
+        }
     }
 
     private void loadAvatar() {

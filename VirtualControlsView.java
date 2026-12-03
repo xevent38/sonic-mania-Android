@@ -1,6 +1,7 @@
 package org.rems.rsdkv5;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Color;
@@ -21,14 +22,20 @@ public final class VirtualControlsView extends View {
     private final Map<Integer,Integer> pointerKeys=new HashMap<>();
     private final Map<Integer,Integer> keyCounts=new HashMap<>();
     private int modsPointer=-1;
+    private final SharedPreferences fpsPrefs;
     private boolean fpsEnabled=true;
     private int fpsValue=0;
+    private final SharedPreferences.OnSharedPreferenceChangeListener fpsPreferenceListener=(shared,key)->{
+        if("fpsVisible".equals(key)){
+            fpsEnabled=shared.getBoolean("fpsVisible",true);
+            if(!fpsEnabled)fpsValue=0;
+            postInvalidate();
+        }
+    };
     private final Handler fpsHandler=new Handler(Looper.getMainLooper());
     private final Runnable fpsRefresh=new Runnable() {
         @Override public void run() {
-            boolean savedVisibility = getContext()
-                    .getSharedPreferences("classicmania_options",Context.MODE_PRIVATE)
-                    .getBoolean("fpsVisible",true);
+            boolean savedVisibility = fpsPrefs.getBoolean("fpsVisible",true);
             if (savedVisibility != fpsEnabled) {
                 fpsEnabled = savedVisibility;
                 if (!fpsEnabled) fpsValue = 0;
@@ -46,8 +53,7 @@ public final class VirtualControlsView extends View {
 
     public void setFpsEnabled(boolean enabled) {
         fpsEnabled=enabled;
-        getContext().getSharedPreferences("classicmania_options",Context.MODE_PRIVATE)
-                .edit().putBoolean("fpsVisible",enabled).apply();
+        fpsPrefs.edit().putBoolean("fpsVisible",enabled).commit();
         if (!enabled) fpsValue=0;
         else {
             try { fpsValue=RSDK.nativeGetFPS(); }
@@ -60,19 +66,22 @@ public final class VirtualControlsView extends View {
         super(context);
         setClickable(true);
         setFocusable(false);
-        fpsEnabled=context.getSharedPreferences("classicmania_options",Context.MODE_PRIVATE)
-                .getBoolean("fpsVisible",true);
+        fpsPrefs=context.getSharedPreferences("classicmania_options",Context.MODE_PRIVATE);
+        fpsEnabled=fpsPrefs.getBoolean("fpsVisible",true);
         setLayerType(View.LAYER_TYPE_SOFTWARE,null);
         paint.setTypeface(Typeface.create(Typeface.DEFAULT,Typeface.BOLD));
     }
 
     @Override protected void onAttachedToWindow(){
         super.onAttachedToWindow();
+        fpsPrefs.registerOnSharedPreferenceChangeListener(fpsPreferenceListener);
+        fpsEnabled=fpsPrefs.getBoolean("fpsVisible",true);
         fpsHandler.removeCallbacks(fpsRefresh);
         fpsHandler.post(fpsRefresh);
     }
     @Override protected void onDetachedFromWindow(){
         fpsHandler.removeCallbacks(fpsRefresh);
+        fpsPrefs.unregisterOnSharedPreferenceChangeListener(fpsPreferenceListener);
         super.onDetachedFromWindow();
     }
     private float u(){return Math.min(getWidth(),getHeight());}
