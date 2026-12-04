@@ -43,13 +43,18 @@ if not menu_source.is_file():
     raise SystemExit("Missing ClassicMenu.java")
 (java_dir / "ClassicMenu.java").write_text(menu_source.read_text(encoding="utf-8"), encoding="utf-8")
 
-# Package optional menu audio. The Java menu safely skips either sound when absent.
+# Package the current clean menu audio files. The Java side always opens
+# these stable asset names; remove stale copies before copying the new versions.
 audio_source = repo / "assets/audio"
 audio_target = project / "android/app/src/main/assets/classicmania"
 audio_target.mkdir(parents=True, exist_ok=True)
+for stale_name in ("menu_click.mp3", "menu_background.mp3"):
+    stale_file = audio_target / stale_name
+    if stale_file.exists():
+        stale_file.unlink()
 for source_name, target_name in (
-    ("som_botao_menu_eletronico.mp3", "menu_click.mp3"),
-    ("sonic_mania_style_eletronico.mp3", "menu_background.mp3"),
+    ("som_botao_menu_limpo.mp3", "menu_click.mp3"),
+    ("musica_eletronica_limpa.mp3", "menu_background.mp3"),
 ):
     source_audio = audio_source / source_name
     if source_audio.is_file():
