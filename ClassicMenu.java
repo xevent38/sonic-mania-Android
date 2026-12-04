@@ -289,10 +289,26 @@ public final class ClassicMenu extends View {
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if(destroyed)return false;
-        if(e.getActionMasked()==MotionEvent.ACTION_UP){
-            int action=nativeTouch(nativeHandle,1,e.getX(),e.getY());
-            playMenuClick();
-            saveSettings();runAction(action);invalidate();
+        int masked=e.getActionMasked();
+        if(masked==MotionEvent.ACTION_DOWN||masked==MotionEvent.ACTION_POINTER_DOWN){
+            int index=e.getActionIndex();
+            nativeTouch(nativeHandle,0,e.getX(index),e.getY(index));
+            return true;
+        }
+        if(masked==MotionEvent.ACTION_MOVE){
+            nativeTouch(nativeHandle,2,e.getX(0),e.getY(0));
+            invalidate();
+            return true;
+        }
+        if(masked==MotionEvent.ACTION_UP||masked==MotionEvent.ACTION_POINTER_UP){
+            int index=e.getActionIndex();
+            int action=nativeTouch(nativeHandle,1,e.getX(index),e.getY(index));
+            if(action>=0){
+                playMenuClick();
+                saveSettings();
+                runAction(action);
+            }
+            invalidate();
         }
         return true;
     }
