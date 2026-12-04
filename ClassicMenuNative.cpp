@@ -41,9 +41,9 @@ static std::string tr(const State &s,const std::string &pt){
     if(s.cfg.language==1){
         static const std::pair<const char*,const char*> m[]={
             {"EDICAO CLASSICA","CLASSIC EDITION"},{"JOGAR","PLAY"},{"OPCOES","OPTIONS"},{"CREDITOS","CREDITS"},
-            {"Contador de FPS","FPS counter"},{"Taxa da tela","Frame rate"},{"Cor do FPS","FPS color"},
+            {"Contador de FPS","FPS counter"},{"Frequencia da tela","Refresh rate"},{"Cor do FPS","FPS color"},
             {"Escala grafica","Graphics scale"},{"Filtro CRT","CRT filter"},{"Tamanho do pixel","Pixel size"},{"Suavizacao","Smoothing"},
-            {"Tema dos botoes","Button theme"},{"D-pad ou joystick","D-pad / joystick"},{"Tamanho dos botoes","Button size"},
+            {"Tema dos botoes","Button theme"},{"D-pad ou joystick","D-pad / joystick"},{"D-PAD","D-PAD"},{"JOYSTICK","JOYSTICK"},{"D-PAD","D-PAD"},{"JOYSTICK","JOYSTICK"},{"D-PAD","D-PAD"},{"JOYSTICK","JOYSTICK"},{"Tamanho dos botoes","Button size"},
             {"Posicao D-pad X","D-pad position X"},{"Posicao D-pad Y","D-pad position Y"},{"Posicao botoes X","Buttons position X"},
             {"Posicao botoes Y","Buttons position Y"},{"Restaurar posicoes","Reset touch layout"},{"Silenciar musica do menu","Mute menu music"},
             {"Musica","Music"},{"Efeitos","Sound effects"},{"Idioma","Language"},{"Tamanho do texto","Text size"},
@@ -64,7 +64,7 @@ static std::string tr(const State &s,const std::string &pt){
     } else if(s.cfg.language==2){
         static const std::pair<const char*,const char*> m[]={
             {"EDICAO CLASSICA","EDICION CLASICA"},{"JOGAR","JUGAR"},{"OPCOES","OPCIONES"},{"CREDITOS","CREDITOS"},
-            {"Contador de FPS","Contador FPS"},{"Taxa da tela","Frecuencia de imagen"},{"Cor do FPS","Color del FPS"},
+            {"Contador de FPS","Contador FPS"},{"Frequencia da tela","Frecuencia de pantalla"},{"Cor do FPS","Color del FPS"},
             {"Escala grafica","Escala grafica"},{"Filtro CRT","Filtro CRT"},{"Tamanho do pixel","Tamano del pixel"},{"Suavizacao","Suavizado"},
             {"Tema dos botoes","Tema de botones"},{"D-pad ou joystick","D-pad / joystick"},{"Tamanho dos botoes","Tamano de botones"},
             {"Posicao D-pad X","Posicion D-pad X"},{"Posicao D-pad Y","Posicion D-pad Y"},{"Posicao botoes X","Posicion botones X"},
