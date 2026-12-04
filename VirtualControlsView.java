@@ -181,17 +181,18 @@ public final class VirtualControlsView extends View {
         if(savedVisibility!=fpsEnabled){fpsEnabled=savedVisibility;if(!fpsEnabled)fpsValue=0;else{try{fpsValue=RSDK.nativeGetFPS();}catch(UnsatisfiedLinkError ignored){fpsValue=0;}}}
         float w=getWidth(),h=getHeight(),factor=controlScale(),r=u()*.072f*factor;
         float dx=w*(.14f+padOffsetX/100.0f),dy=h*(.715f+padOffsetY/100.0f);
+        int padPrimary=faceColor(0),padSecondary=faceColor(1),padThumb=faceColor(3);
         if(joystickMode){
-            paint.setColor(0x77505050);c.drawCircle(dx,dy,r*2.25f,paint);
-            paint.setColor(0xaaaabbd0);c.drawCircle(dx,dy,r*1.55f,paint);
-            paint.setColor(0xddffffff);c.drawCircle(dx,dy,r*.70f,paint);
-            paint.setColor(0xff303b52);
+            paint.setColor(0x99505050);c.drawCircle(dx,dy,r*2.25f,paint);
+            paint.setColor(0xaa000000|(padSecondary&0x00ffffff));c.drawCircle(dx,dy,r*1.55f,paint);
+            paint.setColor(0xdd000000|(padPrimary&0x00ffffff));c.drawCircle(dx,dy,r*.70f,paint);
+            paint.setColor(padThumb);
             c.drawCircle(dx+joystickThumbX*r*1.05f,dy+joystickThumbY*r*1.05f,r*.43f,paint);
         }else{
             paint.setColor(0x77505050);c.drawCircle(dx,dy,r*2.15f,paint);
-            paint.setColor(0xbbffffff);c.drawRoundRect(dx-r*.40f,dy-r*1.9f,dx+r*.40f,dy+r*1.9f,r*.16f,r*.16f,paint);
+            paint.setColor(0xbb000000|(padPrimary&0x00ffffff));c.drawRoundRect(dx-r*.40f,dy-r*1.9f,dx+r*.40f,dy+r*1.9f,r*.16f,r*.16f,paint);
             c.drawRoundRect(dx-r*1.9f,dy-r*.40f,dx+r*1.9f,dy+r*.40f,r*.16f,r*.16f,paint);
-            paint.setColor(0xccffffff);c.drawCircle(dx,dy,r*.38f,paint);
+            paint.setColor(padSecondary);c.drawCircle(dx,dy,r*.38f,paint);
         }
 
         modsPaint.setColor(0xcc101080);c.drawRoundRect(w*.435f,h*.025f,w*.565f,h*.095f,14,14,modsPaint);
