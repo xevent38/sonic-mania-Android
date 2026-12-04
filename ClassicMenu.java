@@ -113,7 +113,7 @@ public final class ClassicMenu extends View {
         int[] keys=new int[7];
         for(int i=0;i<7;i++)keys[i]=prefs.getInt("key_"+i,DEFAULT_KEYS[i]);
         int storedRate=prefs.getInt("fpsLimit",0);
-        int supportedRate=storedRate==30?30:normalizeRefreshPreference(storedRate);
+        int supportedRate=normalizeRefreshPreference(storedRate);
         if(storedRate>0 && storedRate!=supportedRate)
             prefs.edit().putInt("fpsLimit",supportedRate).commit();
         int renderScale=normalizeRenderScale(prefs.getInt("renderScale",100));
