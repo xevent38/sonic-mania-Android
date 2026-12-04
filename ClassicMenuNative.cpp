@@ -276,7 +276,7 @@ static void draw(JNIEnv *env,jobject canvas,State &s,int width,int height,long l
 static void changeOption(State &s,const Row &r,int dir){
     switch(r.type){
         case FPS:s.cfg.fps=!s.cfg.fps;break;
-        case CAP:{int vals[]={0,30,60,90,120,144,165,240},i=0;for(int n=0;n<8;n++)if(vals[n]==s.cfg.cap)i=n;s.cfg.cap=vals[(i+(dir>=0?1:7))%8];break;}
+        case CAP:{int vals[]={0,60,90,120,144,165,240},i=0;for(int n=0;n<7;n++)if(vals[n]==s.cfg.cap)i=n;s.cfg.cap=vals[(i+(dir>=0?1:6))%7];break;}
         case FPS_COLOR:s.cfg.fpsColor=(s.cfg.fpsColor+(dir>=0?1:4))%5;break;
         case RENDER_SCALE:{int vals[]={50,75,100,125,150,175,200},i=2;for(int n=0;n<7;n++)if(vals[n]==s.cfg.scale)i=n;
             i=clampi(i+(dir>=0?1:-1),0,6);s.cfg.scale=vals[i];break;}
@@ -405,7 +405,7 @@ extern "C" JNIEXPORT void JNICALL Java_org_rems_rsdkv5_ClassicMenu_nativeSetSett
         jboolean fps,jint cap,jint scale,jboolean crt,jint pixel,jboolean smooth,jint music,jint sfx,jintArray keys,
         jint language,jint buttonTheme,jint controlSize,jint padX,jint padY,jint buttonsX,jint buttonsY,jboolean joystick,jint fpsColor,jboolean menuMusic,jint textSize){
     State *s=reinterpret_cast<State*>(h);if(!s)return;
-    s->cfg.fps=fps==JNI_TRUE;s->cfg.cap=(cap==0||cap==30||cap==60||cap==90||cap==120||cap==144||cap==165||cap==240)?cap:0;
+    s->cfg.fps=fps==JNI_TRUE;s->cfg.cap=(cap==0||cap==60||cap==90||cap==120||cap==144||cap==165||cap==240)?cap:0;
     s->cfg.scale=clampi(scale,50,200);s->cfg.crt=crt==JNI_TRUE;s->cfg.pixel=clampi(pixel,16,96);s->cfg.smooth=smooth==JNI_TRUE;
     s->cfg.music=clampi(music,0,100);s->cfg.sfx=clampi(sfx,0,100);s->cfg.language=clampi(language,0,2);
     s->cfg.buttonTheme=clampi(buttonTheme,0,4);s->cfg.controlSize=clampi(controlSize,70,140);
