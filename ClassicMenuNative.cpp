@@ -4,6 +4,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <utility>
 
 /*
  * ClassicMania native menu.
@@ -18,8 +19,9 @@ static constexpr int YELLOW=0xFFFFD21F, RED=0xFFE8352B, GREEN=0xFF2EC27E;
 static constexpr int WHITE=0xFFFFFFFF, DARK=0xCC000000;
 
 struct Settings {
-    bool fps=true, crt=true, smooth=true;
+    bool fps=true, crt=true, smooth=true, joystick=false, menuMusic=true;
     int cap=0, scale=100, pixel=48, music=70, sfx=80;
+    int language=0, buttonTheme=0, controlSize=100, padX=0, padY=0, buttonsX=0, buttonsY=0, fpsColor=0, textSize=100;
     int keys[7]={0x26,0x28,0x25,0x27,0x5A,0x58,0x0D};
 };
 struct State {
@@ -29,19 +31,54 @@ struct State {
     Settings cfg;
 };
 struct Row { const char *name; int type; int index; };
-enum { FPS, CAP, RENDER_SCALE, CRT, PIXEL, SMOOTH, KEY, RESET_KEYS, MUSIC, SFX, BACK };
+enum { FPS, CAP, FPS_COLOR, RENDER_SCALE, CRT, PIXEL, SMOOTH, KEY, RESET_KEYS, BUTTON_THEME, JOYSTICK, CONTROL_SIZE, PAD_X, PAD_Y, BUTTONS_X, BUTTONS_Y, RESET_TOUCH, MENU_MUSIC, MUSIC, SFX, LANGUAGE, TEXT_SIZE };
 
 static int clampi(int v,int a,int b){return std::max(a,std::min(b,v));}
 static float scaleFor(float w,float h){return std::max(.7f,std::min(1.35f,std::min(w/860.f,h/480.f)));}
+static std::string tr(const State &s,const std::string &pt){
+    if(s.cfg.language==1){
+        static const std::pair<const char*,const char*> m[]={
+            {"EDICAO CLASSICA","CLASSIC EDITION"},{"JOGAR","PLAY"},{"OPCOES","OPTIONS"},{"CREDITOS","CREDITS"},
+            {"Contador de FPS","FPS counter"},{"Taxa da tela","Frame rate"},{"Cor do FPS","FPS color"},
+            {"Escala grafica","Graphics scale"},{"Filtro CRT","CRT filter"},{"Tamanho do pixel","Pixel size"},{"Suavizacao","Smoothing"},
+            {"Tema dos botoes","Button theme"},{"D-pad ou joystick","D-pad / joystick"},{"Tamanho dos botoes","Button size"},
+            {"Posicao D-pad X","D-pad position X"},{"Posicao D-pad Y","D-pad position Y"},{"Posicao botoes X","Buttons position X"},
+            {"Posicao botoes Y","Buttons position Y"},{"Restaurar posicoes","Reset touch layout"},{"Silenciar musica do menu","Mute menu music"},
+            {"Musica","Music"},{"Efeitos","Sound effects"},{"Idioma","Language"},{"Tamanho do texto","Text size"},
+            {"Cima","Up"},{"Baixo","Down"},{"Esquerda","Left"},{"Direita","Right"},{"Pular","Jump"},{"Girar","Spin"},{"Pausar","Pause"},
+            {"Restaurar controles","Reset keyboard"},{"GRAFICOS","VIDEO"},{"CONTROLES","CONTROLS"},{"AUDIO","AUDIO"},{"INTERFACE","INTERFACE"},
+            {"LIGADO","ON"},{"DESLIGADO","OFF"},{"VOLTAR","BACK"},
+            {"SETAS: NAVEGAR    ESQUERDA / DIREITA: ALTERAR    ENTER: CONFIRMAR","ARROWS: MOVE    LEFT / RIGHT: CHANGE    ENTER: SELECT"},
+            {"SETA CIMA / BAIXO: ESCOLHER    ENTER: CONFIRMAR    ESC: VOLTAR","UP / DOWN: SELECT    ENTER: CONFIRM    ESC: BACK"},
+            {"APERTE A TECLA DESEJADA - ESC CANCELA","PRESS A KEY - ESC CANCELS"},
+            {"FEITO COM CHATGPT","MADE WITH CHATGPT"}
+        };
+        for(const auto &p:m)if(pt==p.first)return p.second;
+    } else if(s.cfg.language==2){
+        static const std::pair<const char*,const char*> m[]={
+            {"EDICAO CLASSICA","EDICION CLASICA"},{"JOGAR","JUGAR"},{"OPCOES","OPCIONES"},{"CREDITOS","CREDITOS"},
+            {"Contador de FPS","Contador FPS"},{"Taxa da tela","Frecuencia de imagen"},{"Cor do FPS","Color del FPS"},
+            {"Escala grafica","Escala grafica"},{"Filtro CRT","Filtro CRT"},{"Tamanho do pixel","Tamano del pixel"},{"Suavizacao","Suavizado"},
+            {"Tema dos botoes","Tema de botones"},{"D-pad ou joystick","D-pad / joystick"},{"Tamanho dos botoes","Tamano de botones"},
+            {"Posicao D-pad X","Posicion D-pad X"},{"Posicao D-pad Y","Posicion D-pad Y"},{"Posicao botoes X","Posicion botones X"},
+            {"Posicao botoes Y","Posicion botones Y"},{"Restaurar posicoes","Restaurar posiciones"},{"Silenciar musica do menu","Silenciar musica del menu"},
+            {"Musica","Musica"},{"Efeitos","Efectos de sonido"},{"Idioma","Idioma"},{"Tamanho do texto","Tamano del texto"},
+            {"Cima","Arriba"},{"Baixo","Abajo"},{"Esquerda","Izquierda"},{"Direita","Derecha"},{"Pular","Saltar"},{"Girar","Girar"},{"Pausar","Pausar"},
+            {"Restaurar controles","Restaurar teclado"},{"GRAFICOS","GRAFICOS"},{"CONTROLES","CONTROLES"},{"AUDIO","AUDIO"},{"INTERFACE","INTERFAZ"},
+            {"LIGADO","ACTIVADO"},{"DESLIGADO","DESACTIVADO"},{"VOLTAR","VOLVER"},
+            {"SETAS: NAVEGAR    ESQUERDA / DIREITA: ALTERAR    ENTER: CONFIRMAR","FLECHAS: MOVER    IZQ. / DER.: CAMBIAR    ENTER: ELEGIR"},
+            {"SETA CIMA / BAIXO: ESCOLHER    ENTER: CONFIRMAR    ESC: VOLTAR","ARRIBA / ABAJO: ELEGIR    ENTER: CONFIRMAR    ESC: VOLVER"},
+            {"APERTE A TECLA DESEJADA - ESC CANCELA","PULSA UNA TECLA - ESC CANCELA"},{"FEITO COM CHATGPT","HECHO CON CHATGPT"}
+        };
+        for(const auto &p:m)if(pt==p.first)return p.second;
+    }
+    return pt;
+}
 static std::vector<Row> rows(const State &s){
-    std::vector<Row> r;
-    if(s.tab==0) r={{"Contador de FPS",FPS,0},{"Taxa da tela",CAP,0},
-        {"Escala grafica",RENDER_SCALE,0},{"Filtro CRT",CRT,0},{"Tamanho do pixel",PIXEL,0},{"Suavizacao",SMOOTH,0}};
-    else if(s.tab==1) r={{"Cima",KEY,0},{"Baixo",KEY,1},{"Esquerda",KEY,2},
-        {"Direita",KEY,3},{"Pular",KEY,4},{"Girar",KEY,5},{"Pausar",KEY,6},
-        {"Restaurar controles",RESET_KEYS,0}};
-    else r={{"Musica",MUSIC,0},{"Efeitos",SFX,0}};
-    r.push_back({"Voltar",BACK,0}); return r;
+    if(s.tab==0)return {{"Contador de FPS",FPS,0},{"Taxa da tela",CAP,0},{"Cor do FPS",FPS_COLOR,0},{"Escala grafica",RENDER_SCALE,0},{"Filtro CRT",CRT,0},{"Tamanho do pixel",PIXEL,0},{"Suavizacao",SMOOTH,0}};
+    if(s.tab==1)return {{"Tema dos botoes",BUTTON_THEME,0},{"D-pad ou joystick",JOYSTICK,0},{"Tamanho dos botoes",CONTROL_SIZE,0},{"Posicao D-pad X",PAD_X,0},{"Posicao D-pad Y",PAD_Y,0},{"Posicao botoes X",BUTTONS_X,0},{"Posicao botoes Y",BUTTONS_Y,0},{"Restaurar posicoes",RESET_TOUCH,0},{"Cima",KEY,0},{"Baixo",KEY,1},{"Esquerda",KEY,2},{"Direita",KEY,3},{"Pular",KEY,4},{"Girar",KEY,5},{"Pausar",KEY,6},{"Restaurar controles",RESET_KEYS,0}};
+    if(s.tab==2)return {{"Silenciar musica do menu",MENU_MUSIC,0},{"Musica",MUSIC,0},{"Efeitos",SFX,0}};
+    return {{"Idioma",LANGUAGE,0},{"Tamanho do texto",TEXT_SIZE,0}};
 }
 static const char *keyName(int k){
     switch(k){case 0x26:return "Seta Cima";case 0x28:return "Seta Baixo";
@@ -154,63 +191,63 @@ static void hint(Draw &d,const char *str,float w,float h,float sc){
 }
 static void drawTitle(Draw &d,State &s,float w,float h,float sc){
     d.rr(w*.065f,h*.12f,w*.34f,h*.205f,5*sc,YELLOW);
-    d.txt("EDICAO CLASSICA",w*.085f,h*.185f,18*sc,NAVY);
+    d.txt(tr(s,"EDICAO CLASSICA"),w*.085f,h*.185f,18*sc,NAVY);
     d.txt("MANIA",w*.07f,h*.38f,70*sc,WHITE,true);
     d.txt("MENU",w*.07f,h*.55f,70*sc,WHITE,true);
     float bw=std::min(w*.42f,350*sc),bh=std::max(44*sc,h*.105f),gap=11*sc;
     float x=w-bw-w*.075f,y=h-h*.12f-(3*bh+2*gap);
     const char *names[]={"JOGAR","OPCOES","CREDITOS"};
-    for(int i=0;i<3;i++)button(d,names[i],x,y+i*(bh+gap),bw,bh,s.mainIndex==i,sc);
-    hint(d,"SETA CIMA / BAIXO: ESCOLHER    ENTER: CONFIRMAR    ESC: VOLTAR",w,h,sc);
+    for(int i=0;i<3;i++)button(d,tr(s,names[i]),x,y+i*(bh+gap),bw,bh,s.mainIndex==i,sc);
+    hint(d,tr(s,"SETA CIMA / BAIXO: ESCOLHER    ENTER: CONFIRMAR    ESC: VOLTAR").c_str(),w,h,sc);
 }
 static std::string valueText(const State &s,const Row &r){
     switch(r.type){
-        case FPS:return s.cfg.fps?"LIGADO":"DESLIGADO";
+        case FPS:return tr(s,s.cfg.fps?"LIGADO":"DESLIGADO");
         case CAP:return s.cfg.cap?std::to_string(s.cfg.cap)+" Hz":"AUTO";
+        case FPS_COLOR:{const char *v[]={"AMARELO","AZUL","VERDE","VERMELHO","BRANCO"};return v[clampi(s.cfg.fpsColor,0,4)];}
         case RENDER_SCALE:{switch(s.cfg.scale){case 50:return "0.5x";case 75:return "0.75x";case 100:return "1.0x";case 125:return "1.25x";case 150:return "1.5x";case 175:return "1.75x";default:return "2.0x";}}
-        case CRT:return s.cfg.crt?"LIGADO":"DESLIGADO";
+        case CRT:return tr(s,s.cfg.crt?"LIGADO":"DESLIGADO");
         case PIXEL:return std::to_string(s.cfg.pixel)+" px";
-        case SMOOTH:return s.cfg.smooth?"LIGADA":"PIXEL PURO";
-        case KEY:return s.waitingKey==r.index?"APERTE UMA TECLA":keyName(s.cfg.keys[r.index]);
+        case SMOOTH:return s.cfg.smooth?tr(s,"LIGADO"):"PIXEL PURO";
+        case KEY:return s.waitingKey==r.index?tr(s,"APERTE A TECLA DESEJADA - ESC CANCELA"):keyName(s.cfg.keys[r.index]);
+        case BUTTON_THEME:{const char *v[]={"XBOX","PLAYSTATION","SWITCH","CRASH PS1","LUIGI"};return v[clampi(s.cfg.buttonTheme,0,4)];}
+        case JOYSTICK:return s.cfg.joystick?"JOYSTICK":"D-PAD";
+        case CONTROL_SIZE:return std::to_string(s.cfg.controlSize)+"%";
+        case PAD_X:return std::to_string(s.cfg.padX);
+        case PAD_Y:return std::to_string(s.cfg.padY);
+        case BUTTONS_X:return std::to_string(s.cfg.buttonsX);
+        case BUTTONS_Y:return std::to_string(s.cfg.buttonsY);
+        case MENU_MUSIC:return s.cfg.menuMusic?tr(s,"LIGADO"):"MUTED";
         case MUSIC:return std::to_string(s.cfg.music)+"%";
         case SFX:return std::to_string(s.cfg.sfx)+"%";
+        case LANGUAGE:{const char *v[]={"PORTUGUES","ENGLISH","ESPANOL"};return v[clampi(s.cfg.language,0,2)];}
+        case TEXT_SIZE:return std::to_string(s.cfg.textSize)+"%";
         default:return "";
     }
 }
 static void drawOptions(Draw &d,State &s,float w,float h,float sc){
-    d.txt("OPCOES",w*.06f,h*.12f,43*sc,WHITE,true);
-    const char *tabs[]={"GRAFICOS","CONTROLES","AUDIO"};
-    float gap=w*.012f,tw=(w*.88f-2*gap)/3.f,ty=h*.16f;
-    for(int i=0;i<3;i++){
-        float x=w*.06f+i*(tw+gap);
-        d.rr(x,ty,x+tw,ty+h*.075f,5*sc,s.tab==i?RED:NAVY);
-        d.outline(x,ty,x+tw,ty+h*.075f,5*sc,2*sc,WHITE);
-        d.txt(tabs[i],x+tw*.20f,ty+h*.052f,15*sc,WHITE);
-    }
-    auto all=rows(s);float y0=h*.265f,rh=std::max(29*sc,h*.085f),rg=4*sc;
-    int visible=std::max(1,(int)((h*.62f)/(rh+rg)));
+    d.txt(tr(s,"OPCOES"),w*.06f,h*.12f,43*sc,WHITE,true);
+    const char *tabs[]={"GRAFICOS","CONTROLES","AUDIO","INTERFACE"};
+    float gap=w*.009f,tw=(w*.88f-3*gap)/4.f,ty=h*.16f;
+    for(int i=0;i<4;i++){float x=w*.06f+i*(tw+gap);d.rr(x,ty,x+tw,ty+h*.075f,5*sc,s.tab==i?RED:NAVY);d.outline(x,ty,x+tw,ty+h*.075f,5*sc,2*sc,WHITE);d.txt(tr(s,tabs[i]),x+tw*.10f,ty+h*.052f,13*sc,WHITE);}
+    auto all=rows(s);float y0=h*.265f,rh=std::max(29*sc,h*.078f),rg=3.5f*sc;
+    int visible=std::max(1,(int)((h*.49f)/(rh+rg)));
     s.scroll=clampi(s.scroll,0,std::max(0,(int)all.size()-visible));
-    if(s.optionIndex<s.scroll)s.scroll=s.optionIndex;
-    if(s.optionIndex>=s.scroll+visible)s.scroll=s.optionIndex-visible+1;
+    if(s.optionIndex<s.scroll)s.scroll=s.optionIndex;if(s.optionIndex>=s.scroll+visible)s.scroll=s.optionIndex-visible+1;
     for(int i=s.scroll;i<(int)all.size()&&i<s.scroll+visible;i++){
-        const Row &r=all[i];float y=y0+(i-s.scroll)*(rh+rg);bool sel=i==s.optionIndex;
-        int ink=sel?NAVY:WHITE;
-        d.rr(w*.06f,y,w*.94f,y+rh,4*sc,sel?YELLOW:NAVY);
-        d.outline(w*.06f,y,w*.94f,y+rh,4*sc,1.5f*sc,sel?NAVY:WHITE);
-        d.txt(r.name,w*.085f,y+rh*.67f,15.5f*sc,ink);
-        std::string val=valueText(s,r);
-        if(!val.empty())d.txt(val,w*.72f,y+rh*.67f,14.5f*sc,ink);
-        if(r.type==MUSIC||r.type==SFX){
-            int v=r.type==MUSIC?s.cfg.music:s.cfg.sfx;float bx=w*.81f,by=y+rh*.5f,bw=w*.105f;
-            d.outline(bx,by-4*sc,bx+bw,by+4*sc,3*sc,1.5f*sc,ink);
-            d.rr(bx+1.5f*sc,by-2.5f*sc,bx+(bw-1)*v/100.f,by+2.5f*sc,2*sc,ink);
-        }
+        const Row &r=all[i];float y=y0+(i-s.scroll)*(rh+rg);bool sel=i==s.optionIndex;int ink=sel?NAVY:WHITE;
+        d.rr(w*.06f,y,w*.94f,y+rh,4*sc,sel?YELLOW:NAVY);d.outline(w*.06f,y,w*.94f,y+rh,4*sc,1.5f*sc,sel?NAVY:WHITE);
+        d.txt(tr(s,r.name),w*.085f,y+rh*.67f,14.5f*sc*s.cfg.textSize/100.f,ink);
+        std::string val=valueText(s,r);if(!val.empty())d.txt(val,w*.72f,y+rh*.67f,13.5f*sc*s.cfg.textSize/100.f,ink);
+        if(r.type==MUSIC||r.type==SFX){int v=r.type==MUSIC?s.cfg.music:s.cfg.sfx;float bx=w*.81f,by=y+rh*.5f,bw=w*.105f;d.outline(bx,by-4*sc,bx+bw,by+4*sc,3*sc,1.5f*sc,ink);d.rr(bx+1.5f*sc,by-2.5f*sc,bx+(bw-1)*v/100.f,by+2.5f*sc,2*sc,ink);}
     }
-    hint(d,s.waitingKey>=0?"APERTE A TECLA DESEJADA - ESC CANCELA":
-        "SETAS: NAVEGAR    ESQUERDA / DIREITA: ALTERAR    ENTER: CONFIRMAR",w,h,sc);
+    float backW=std::min(w*.28f,230*sc),backH=std::max(34*sc,h*.065f),backY=h*.815f;
+    button(d,tr(s,"VOLTAR"),(w-backW)*.5f,backY,backW,backH,true,sc);
+    const std::string help=s.waitingKey>=0?"APERTE A TECLA DESEJADA - ESC CANCELA":"SETAS: NAVEGAR    ESQUERDA / DIREITA: ALTERAR    ENTER: CONFIRMAR";
+    hint(d,tr(s,help).c_str(),w,h,sc);
 }
 static void drawCredits(Draw &d,State &s,float w,float h,float sc){
-    d.txt("CREDITOS",w*.06f,h*.15f,46*sc,WHITE,true);
+    d.txt(tr(s,"CREDITOS"),w*.06f,h*.15f,46*sc,WHITE,true);
     float cw=std::min(w*.68f,560*sc),ch=h*.43f,x=(w-cw)*.5f,y=h*.26f;
     d.rr(x,y,x+cw,y+ch,12*sc,DARK);d.outline(x,y,x+cw,y+ch,12*sc,2*sc,WHITE);
     float av=std::min(ch-22*sc,100*sc),ax=x+22*sc,ay=y+(ch-av)*.5f;
@@ -219,13 +256,13 @@ static void drawCredits(Draw &d,State &s,float w,float h,float sc){
     else{d.rr(ax,ay,ax+av,ay+av,6*sc,BLUE1);d.txt("X",ax+av*.37f,ay+av*.67f,40*sc,WHITE);}
     float tx=ax+av+24*sc;
     d.txt("xevent38",tx,y+ch*.40f,27*sc,WHITE);
-    d.txt("FEITO COM CHATGPT",tx,y+ch*.61f,17*sc,YELLOW);
-    d.txt("TOQUE NA FOTO PARA ABRIR O GITHUB",tx,y+ch*.79f,11.5f*sc,WHITE);
+    d.txt(tr(s,"FEITO COM CHATGPT"),tx,y+ch*.61f,17*sc,YELLOW);
+    d.txt(tr(s,"TOQUE NA FOTO PARA ABRIR O GITHUB"),tx,y+ch*.79f,11.5f*sc,WHITE);
     d.txt("Sonic e Sonic Mania pertencem a SEGA.",w*.5f-145*sc,h*.78f,13*sc,WHITE);
     d.txt("Menu e interface originais para este port Android.",w*.5f-170*sc,h*.82f,12*sc,WHITE);
     float bw=std::min(w*.34f,250*sc),bh=std::max(38*sc,h*.085f);
-    button(d,"VOLTAR",(w-bw)*.5f,h*.855f,bw,bh,true,sc);
-    hint(d,"TOQUE NA FOTO PARA ABRIR O PERFIL GITHUB",w,h,sc);
+    button(d,tr(s,"VOLTAR"),(w-bw)*.5f,h*.855f,bw,bh,true,sc);
+    hint(d,tr(s,"TOQUE NA FOTO PARA ABRIR O GITHUB").c_str(),w,h,sc);
 }
 static void draw(JNIEnv *env,jobject canvas,State &s,int width,int height,long long ms){
     float w=(float)width,h=(float)height;if(w<=0||h<=0)return;s.width=w;s.height=h;
@@ -237,8 +274,8 @@ static void draw(JNIEnv *env,jobject canvas,State &s,int width,int height,long l
 static void changeOption(State &s,const Row &r,int dir){
     switch(r.type){
         case FPS:s.cfg.fps=!s.cfg.fps;break;
-        case CAP:{int vals[]={0,60,90,120,144,165,240},i=0;for(int n=0;n<7;n++)if(vals[n]==s.cfg.cap)i=n;
-            s.cfg.cap=vals[(i+(dir>=0?1:6))%7];break;}
+        case CAP:{int vals[]={0,30,60,90,120,144,165,240},i=0;for(int n=0;n<8;n++)if(vals[n]==s.cfg.cap)i=n;s.cfg.cap=vals[(i+(dir>=0?1:7))%8];break;}
+        case FPS_COLOR:s.cfg.fpsColor=(s.cfg.fpsColor+(dir>=0?1:4))%5;break;
         case RENDER_SCALE:{int vals[]={50,75,100,125,150,175,200},i=2;for(int n=0;n<7;n++)if(vals[n]==s.cfg.scale)i=n;
             i=clampi(i+(dir>=0?1:-1),0,6);s.cfg.scale=vals[i];break;}
         case CRT:s.cfg.crt=!s.cfg.crt;break;
@@ -248,7 +285,17 @@ static void changeOption(State &s,const Row &r,int dir){
         case RESET_KEYS:{int k[]={0x26,0x28,0x25,0x27,0x5A,0x58,0x0D};for(int i=0;i<7;i++)s.cfg.keys[i]=k[i];break;}
         case MUSIC:s.cfg.music=clampi(s.cfg.music+(dir>=0?10:-10),0,100);break;
         case SFX:s.cfg.sfx=clampi(s.cfg.sfx+(dir>=0?10:-10),0,100);break;
-        case BACK:s.screen=TITLE;s.mainIndex=1;break;
+        case BUTTON_THEME:s.cfg.buttonTheme=(s.cfg.buttonTheme+(dir>=0?1:4))%5;break;
+        case JOYSTICK:s.cfg.joystick=!s.cfg.joystick;break;
+        case CONTROL_SIZE:s.cfg.controlSize=clampi(s.cfg.controlSize+(dir>=0?10:-10),70,140);break;
+        case PAD_X:s.cfg.padX=clampi(s.cfg.padX+(dir>=0?2:-2),-12,12);break;
+        case PAD_Y:s.cfg.padY=clampi(s.cfg.padY+(dir>=0?2:-2),-12,12);break;
+        case BUTTONS_X:s.cfg.buttonsX=clampi(s.cfg.buttonsX+(dir>=0?2:-2),-12,12);break;
+        case BUTTONS_Y:s.cfg.buttonsY=clampi(s.cfg.buttonsY+(dir>=0?2:-2),-12,12);break;
+        case RESET_TOUCH:s.cfg.controlSize=100;s.cfg.padX=s.cfg.padY=s.cfg.buttonsX=s.cfg.buttonsY=0;break;
+        case MENU_MUSIC:s.cfg.menuMusic=!s.cfg.menuMusic;break;
+        case LANGUAGE:s.cfg.language=(s.cfg.language+(dir>=0?1:2))%3;break;
+        case TEXT_SIZE:s.cfg.textSize=clampi(s.cfg.textSize+(dir>=0?5:-5),80,120);break;
     }
 }
 static int confirmMain(State &s){
@@ -292,27 +339,25 @@ static int touch(State &s,int action,float x,float y){
         if(x>=cx&&x<=cx+cw&&y>=cy&&y<=cy+ch)return OPEN_GITHUB;
         if(y>=h*.83f){s.screen=TITLE;s.mainIndex=2;}return NONE;
     }
-    float ty=h*.16f,gap=w*.012f,tw=(w*.88f-2*gap)/3.f;
-    if(y>=ty&&y<=ty+h*.09f){
-        for(int i=0;i<3;i++){float left=w*.06f+i*(tw+gap);
-            if(x>=left&&x<=left+tw){s.tab=i;s.optionIndex=0;s.scroll=0;return NONE;}}
-    }
-    auto all=rows(s);float y0=h*.265f,rh=std::max(29*sc,h*.085f),rg=4*sc;
-    int visible=std::max(1,(int)((h*.62f)/(rh+rg)));
-    s.scroll=clampi(s.scroll,0,std::max(0,(int)all.size()-visible));
+    float ty=h*.16f,gap=w*.009f,tw=(w*.88f-3*gap)/4.f;
+    if(y>=ty&&y<=ty+h*.09f){for(int n=0;n<4;n++){float left=w*.06f+n*(tw+gap);if(x>=left&&x<=left+tw){s.tab=n;s.optionIndex=0;s.scroll=0;return NONE;}}}
+    float backY=h*.815f,backW=std::min(w*.28f,230*sc),backH=std::max(34*sc,h*.065f);
+    if(y>=backY-5*sc&&y<=backY+backH+5*sc){s.screen=TITLE;s.mainIndex=1;return NONE;}
+    auto all=rows(s);float y0=h*.265f,rh=std::max(29*sc,h*.078f),rg=3.5f*sc;
+    int visible=std::max(1,(int)((h*.49f)/(rh+rg)));s.scroll=clampi(s.scroll,0,std::max(0,(int)all.size()-visible));
     int i=s.scroll+(int)((y-y0)/(rh+rg));
-    if(y>=y0&&i>=s.scroll&&i<(int)all.size()&&i<s.scroll+visible){
-        s.optionIndex=i;const Row &r=all[i];
-        if(r.type==BACK||r.type==KEY||r.type==RESET_KEYS)changeOption(s,r,1);
-        else changeOption(s,r,x<w*.5f?-1:1);
-    }
+    if(y>=y0&&i>=s.scroll&&i<(int)all.size()&&i<s.scroll+visible){s.optionIndex=i;const Row &r=all[i];if(r.type==KEY||r.type==RESET_KEYS||r.type==RESET_TOUCH)changeOption(s,r,1);else changeOption(s,r,x<w*.5f?-1:1);}
     return NONE;
 }
 static jstring settingsJson(JNIEnv *env,const State &s){
     std::ostringstream o;o<<"{\"fps\":"<<(s.cfg.fps?"true":"false")
     <<",\"cap\":"<<s.cfg.cap<<",\"scale\":"<<s.cfg.scale<<",\"crt\":"<<(s.cfg.crt?"true":"false")
     <<",\"px\":"<<s.cfg.pixel<<",\"smooth\":"<<(s.cfg.smooth?"true":"false")
-    <<",\"music\":"<<s.cfg.music<<",\"sfx\":"<<s.cfg.sfx<<",\"keys\":[";
+    <<",\"music\":"<<s.cfg.music<<",\"sfx\":"<<s.cfg.sfx<<",\"language\":"<<s.cfg.language
+    <<",\"buttonTheme\":"<<s.cfg.buttonTheme<<",\"controlSize\":"<<s.cfg.controlSize
+    <<",\"padX\":"<<s.cfg.padX<<",\"padY\":"<<s.cfg.padY<<",\"buttonsX\":"<<s.cfg.buttonsX<<",\"buttonsY\":"<<s.cfg.buttonsY
+    <<",\"joystick\":"<<(s.cfg.joystick?"true":"false")<<",\"fpsColor\":"<<s.cfg.fpsColor
+    <<",\"menuMusic\":"<<(s.cfg.menuMusic?"true":"false")<<",\"textSize\":"<<s.cfg.textSize<<",\"keys\":[";
     for(int i=0;i<7;i++){if(i)o<<",";o<<s.cfg.keys[i];}o<<"]";return env->NewStringUTF(o.str().c_str());
 }
 } // namespace ManiaMenu
@@ -340,11 +385,15 @@ extern "C" JNIEXPORT jboolean JNICALL Java_org_rems_rsdkv5_ClassicMenu_nativeGet
     State *s=reinterpret_cast<State*>(h);return (s && s->cfg.fps)?JNI_TRUE:JNI_FALSE;
 }
 extern "C" JNIEXPORT void JNICALL Java_org_rems_rsdkv5_ClassicMenu_nativeSetSettings(JNIEnv *e,jclass,jlong h,
-        jboolean fps,jint cap,jint scale,jboolean crt,jint pixel,jboolean smooth,jint music,jint sfx,jintArray keys){
+        jboolean fps,jint cap,jint scale,jboolean crt,jint pixel,jboolean smooth,jint music,jint sfx,jintArray keys,
+        jint language,jint buttonTheme,jint controlSize,jint padX,jint padY,jint buttonsX,jint buttonsY,jboolean joystick,jint fpsColor,jboolean menuMusic,jint textSize){
     State *s=reinterpret_cast<State*>(h);if(!s)return;
-    s->cfg.fps=fps==JNI_TRUE;s->cfg.cap=(cap==0||cap==60||cap==90||cap==120||cap==144||cap==165||cap==240)?cap:0;
+    s->cfg.fps=fps==JNI_TRUE;s->cfg.cap=(cap==0||cap==30||cap==60||cap==90||cap==120||cap==144||cap==165||cap==240)?cap:0;
     s->cfg.scale=clampi(scale,50,200);s->cfg.crt=crt==JNI_TRUE;s->cfg.pixel=clampi(pixel,16,96);s->cfg.smooth=smooth==JNI_TRUE;
-    s->cfg.music=clampi(music,0,100);s->cfg.sfx=clampi(sfx,0,100);
+    s->cfg.music=clampi(music,0,100);s->cfg.sfx=clampi(sfx,0,100);s->cfg.language=clampi(language,0,2);
+    s->cfg.buttonTheme=clampi(buttonTheme,0,4);s->cfg.controlSize=clampi(controlSize,70,140);
+    s->cfg.padX=clampi(padX,-12,12);s->cfg.padY=clampi(padY,-12,12);s->cfg.buttonsX=clampi(buttonsX,-12,12);s->cfg.buttonsY=clampi(buttonsY,-12,12);
+    s->cfg.joystick=joystick==JNI_TRUE;s->cfg.fpsColor=clampi(fpsColor,0,4);s->cfg.menuMusic=menuMusic==JNI_TRUE;s->cfg.textSize=clampi(textSize,80,120);
     if(keys&&e->GetArrayLength(keys)>=7){jint k[7];e->GetIntArrayRegion(keys,0,7,k);for(int i=0;i<7;i++)s->cfg.keys[i]=k[i];}
 }
 extern "C" JNIEXPORT void JNICALL Java_org_rems_rsdkv5_ClassicMenu_nativeSetAvatar(JNIEnv *e,jclass,jlong h,jobject bitmap){
