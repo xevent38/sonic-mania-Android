@@ -26,7 +26,9 @@ struct Settings {
 };
 struct State {
     int screen=TITLE, mainIndex=0, optionIndex=0, tab=0, scroll=0, waitingKey=-1;
-    float width=0, height=0;
+    float width=0, height=0, touchStartY=0;
+    int touchStartScroll=0;
+    bool touchMoved=false;
     jobject avatar=nullptr;
     Settings cfg;
 };
@@ -325,8 +327,23 @@ static int key(State &s,int k){
     return NONE;
 }
 static int touch(State &s,int action,float x,float y){
-    if(action!=1||s.width<=0||s.height<=0)return NONE;
+    if(s.width<=0||s.height<=0)return NONE;
     float w=s.width,h=s.height,sc=scaleFor(w,h);
+    if(action==0){s.touchStartY=y;s.touchStartScroll=s.scroll;s.touchMoved=false;return NONE;}
+    if(action==2&&s.screen==OPTIONS&&s.touchStartY>=h*.25f&&s.touchStartY<h*.80f){
+        float rh=std::max(29*sc,h*.078f),rg=3.5f*sc;
+        int visible=std::max(1,(int)((h*.49f)/(rh+rg)));
+        int delta=(int)std::round((s.touchStartY-y)/(rh+rg));
+        if(delta!=0){
+            auto all=rows(s);
+            s.scroll=clampi(s.touchStartScroll+delta,0,std::max(0,(int)all.size()-visible));
+            s.optionIndex=clampi(s.optionIndex,s.scroll,std::min((int)all.size()-1,s.scroll+visible-1));
+            s.touchMoved=true;
+        }
+        return NONE;
+    }
+    if(action!=1)return NONE;
+    if(s.touchMoved){s.touchMoved=false;return -1;}
     if(s.screen==TITLE){
         float bw=std::min(w*.42f,350*sc),bh=std::max(44*sc,h*.105f),gap=11*sc;
         float bx=w-bw-w*.075f,by=h-h*.12f-(3*bh+2*gap);
