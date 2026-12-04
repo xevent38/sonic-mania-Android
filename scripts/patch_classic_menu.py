@@ -269,12 +269,12 @@ apply_settings = """
         // This is the authoritative value handed off by the pre-game menu.
         prefs.edit().putBoolean("fpsVisible", fpsVisible).commit();
         int requestedDisplayRate = prefs.getInt("fpsLimit", 0);
-        // Render buffer scale is separate from simulation speed and display refresh.
         nativeSetRenderScale(prefs.getInt("renderScale", 100));
-        // Keep Sonic Mania's simulation cadence at its native 60 updates/sec.
-        // The display request is separate and is clamped to a mode this device supports.
-        nativeSetFpsCap(60);
         float supportedRate = getSupportedGameRefreshRate(requestedDisplayRate);
+        int gameFps = requestedDisplayRate == 30 ? 30
+                : (requestedDisplayRate > 0 ? Math.min(requestedDisplayRate, Math.round(supportedRate))
+                : Math.round(supportedRate));
+        nativeSetFpsCap(Math.max(30, Math.min(240, gameFps)));
         android.view.WindowManager.LayoutParams windowParams = getWindow().getAttributes();
         windowParams.preferredRefreshRate = supportedRate;
         getWindow().setAttributes(windowParams);
@@ -454,8 +454,19 @@ if "extern std::atomic<int> androidRenderScalePercent;" not in egl:
         "extern std::atomic<int> androidRequestedShader;\nextern std::atomic<int> androidRenderScalePercent;",
         "EGL render scale atomic")
 
-# Keep RSDK's game-update loop at its native 60 ticks. The chosen 60/90/120
-# value is applied as an Android display refresh preference, not a faster simulation.
+# Use the selected Android FPS limit for the RSDK game loop (30-240).
+if "using FramePeriod = std::chrono::duration<double>;" not in egl:
+    egl = replace_once(egl, "using FramePeriod = std::chrono::duration<double, std::ratio<1, 60>>;",
+        "using FramePeriod = std::chrono::duration<double>;", "dynamic Android frame period")
+egl = replace_once(egl, "targetFreq = FramePeriod{1}; // One frame (1/60Hz)",
+    """int requestedFPS = androidRequestedFPS.load(std::memory_order_relaxed);
+    if (requestedFPS < 30) requestedFPS = 30;
+    if (requestedFPS > 240) requestedFPS = 240;
+    targetFreq = FramePeriod{1.0 / static_cast<double>(requestedFPS)}; // Selected Android game cadence""",
+    "initialize selected Android FPS cap")
+
+# Apply dynamic display pacing to match the selected game FPS setting.
+
 flip_old = """void RenderDevice::FlipScreen()
 {
     if (!isInitialized)
@@ -490,9 +501,15 @@ make_current_code = """    eglMakeCurrent(display, surface, surface, context);
             androidSwappyInitialized = true;
         }
         SwappyGL_setWindow(window);
-        SwappyGL_setAutoSwapInterval(false);
-        SwappyGL_setSwapIntervalNS(SWAPPY_SWAP_60FPS);
-        SwappyGL_setMaxAutoSwapIntervalNS(SWAPPY_SWAP_60FPS);
+        {
+            int androidTargetFps = androidRequestedFPS.load(std::memory_order_relaxed);
+            if (androidTargetFps < 30) androidTargetFps = 30;
+            if (androidTargetFps > 240) androidTargetFps = 240;
+            const uint64_t androidSwapIntervalNs = 1000000000ULL / static_cast<uint64_t>(androidTargetFps);
+            SwappyGL_setAutoSwapInterval(false);
+            SwappyGL_setSwapIntervalNS(androidSwapIntervalNs);
+            SwappyGL_setMaxAutoSwapIntervalNS(androidSwapIntervalNs);
+        }
     }
 #endif
 """
@@ -520,6 +537,20 @@ if "androidRenderScaleGeometry" not in egl:
 """
     egl = replace_once(egl, geometry_old, geometry_new, "Android render buffer scaling")
 
+old_swappy = """    SwappyGL_setAutoSwapInterval(false);
+    SwappyGL_setSwapIntervalNS(SWAPPY_SWAP_60FPS);
+    SwappyGL_setMaxAutoSwapIntervalNS(SWAPPY_SWAP_60FPS);"""
+new_swappy = """    int androidTargetFps = androidRequestedFPS.load(std::memory_order_relaxed);
+    if (androidTargetFps < 30) androidTargetFps = 30;
+    if (androidTargetFps > 240) androidTargetFps = 240;
+    const uint64_t androidSwapIntervalNs = 1000000000ULL / static_cast<uint64_t>(androidTargetFps);
+    SwappyGL_setAutoSwapInterval(false);
+    SwappyGL_setSwapIntervalNS(androidSwapIntervalNs);
+    SwappyGL_setMaxAutoSwapIntervalNS(androidSwapIntervalNs);"""
+if old_swappy in egl:
+    egl = egl.replace(old_swappy, new_swappy, 1)
+elif "androidSwapIntervalNs" not in egl:
+    raise SystemExit("Could not locate original Swappy 60 FPS setup")
 egl_cpp.write_text(egl, encoding="utf-8")
 
 # 7) Apply the separate Music and SFX sliders in the actual native audio mixer.
