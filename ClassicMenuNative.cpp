@@ -49,7 +49,12 @@ static std::string tr(const State &s,const std::string &pt){
             {"Musica","Music"},{"Efeitos","Sound effects"},{"Idioma","Language"},{"Tamanho do texto","Text size"},
             {"Cima","Up"},{"Baixo","Down"},{"Esquerda","Left"},{"Direita","Right"},{"Pular","Jump"},{"Girar","Spin"},{"Pausar","Pause"},
             {"Restaurar controles","Reset keyboard"},{"GRAFICOS","VIDEO"},{"CONTROLES","CONTROLS"},{"AUDIO","AUDIO"},{"INTERFACE","INTERFACE"},
-            {"LIGADO","ON"},{"DESLIGADO","OFF"},{"VOLTAR","BACK"},
+            {"LIGADO","ON"},{"DESLIGADO","OFF"},{"SILENCIADA","MUTED"},{"PIXEL PURO","PURE PIXEL"},
+            {"AMARELO","YELLOW"},{"AZUL","BLUE"},{"VERDE","GREEN"},{"VERMELHO","RED"},{"BRANCO","WHITE"},
+            {"PORTUGUES","PORTUGUESE"},{"ESPANOL","SPANISH"},
+            {"Sonic e Sonic Mania pertencem a SEGA.","Sonic and Sonic Mania are property of SEGA."},
+            {"Menu e interface originais para este port Android.","Original menu and interface for this Android port."},
+            {"VOLTAR","BACK"},
             {"SETAS: NAVEGAR    ESQUERDA / DIREITA: ALTERAR    ENTER: CONFIRMAR","ARROWS: MOVE    LEFT / RIGHT: CHANGE    ENTER: SELECT"},
             {"SETA CIMA / BAIXO: ESCOLHER    ENTER: CONFIRMAR    ESC: VOLTAR","UP / DOWN: SELECT    ENTER: CONFIRM    ESC: BACK"},
             {"APERTE A TECLA DESEJADA - ESC CANCELA","PRESS A KEY - ESC CANCELS"},
@@ -67,7 +72,12 @@ static std::string tr(const State &s,const std::string &pt){
             {"Musica","Musica"},{"Efeitos","Efectos de sonido"},{"Idioma","Idioma"},{"Tamanho do texto","Tamano del texto"},
             {"Cima","Arriba"},{"Baixo","Abajo"},{"Esquerda","Izquierda"},{"Direita","Derecha"},{"Pular","Saltar"},{"Girar","Girar"},{"Pausar","Pausar"},
             {"Restaurar controles","Restaurar teclado"},{"GRAFICOS","GRAFICOS"},{"CONTROLES","CONTROLES"},{"AUDIO","AUDIO"},{"INTERFACE","INTERFAZ"},
-            {"LIGADO","ACTIVADO"},{"DESLIGADO","DESACTIVADO"},{"VOLTAR","VOLVER"},
+            {"LIGADO","ACTIVADO"},{"DESLIGADO","DESACTIVADO"},{"SILENCIADA","SILENCIADA"},{"PIXEL PURO","PIXEL PURO"},
+            {"AMARELO","AMARILLO"},{"AZUL","AZUL"},{"VERDE","VERDE"},{"VERMELHO","ROJO"},{"BRANCO","BLANCO"},
+            {"PORTUGUES","PORTUGUES"},{"ESPANOL","ESPANOL"},
+            {"Sonic e Sonic Mania pertencem a SEGA.","Sonic y Sonic Mania pertenecen a SEGA."},
+            {"Menu e interface originais para este port Android.","Menu e interfaz originales para este port de Android."},
+            {"VOLTAR","VOLVER"},
             {"SETAS: NAVEGAR    ESQUERDA / DIREITA: ALTERAR    ENTER: CONFIRMAR","FLECHAS: MOVER    IZQ. / DER.: CAMBIAR    ENTER: ELEGIR"},
             {"SETA CIMA / BAIXO: ESCOLHER    ENTER: CONFIRMAR    ESC: VOLTAR","ARRIBA / ABAJO: ELEGIR    ENTER: CONFIRMAR    ESC: VOLVER"},
             {"APERTE A TECLA DESEJADA - ESC CANCELA","PULSA UNA TECLA - ESC CANCELA"},{"FEITO COM CHATGPT","HECHO CON CHATGPT"}
@@ -206,11 +216,11 @@ static std::string valueText(const State &s,const Row &r){
     switch(r.type){
         case FPS:return tr(s,s.cfg.fps?"LIGADO":"DESLIGADO");
         case CAP:return s.cfg.cap?std::to_string(s.cfg.cap)+" Hz":"AUTO";
-        case FPS_COLOR:{const char *v[]={"AMARELO","AZUL","VERDE","VERMELHO","BRANCO"};return v[clampi(s.cfg.fpsColor,0,4)];}
+        case FPS_COLOR:{const char *v[]={"AMARELO","AZUL","VERDE","VERMELHO","BRANCO"};return tr(s,v[clampi(s.cfg.fpsColor,0,4)]);}
         case RENDER_SCALE:{switch(s.cfg.scale){case 50:return "0.5x";case 75:return "0.75x";case 100:return "1.0x";case 125:return "1.25x";case 150:return "1.5x";case 175:return "1.75x";default:return "2.0x";}}
         case CRT:return tr(s,s.cfg.crt?"LIGADO":"DESLIGADO");
         case PIXEL:return std::to_string(s.cfg.pixel)+" px";
-        case SMOOTH:return s.cfg.smooth?tr(s,"LIGADO"):"PIXEL PURO";
+        case SMOOTH:return s.cfg.smooth?tr(s,"LIGADO"):tr(s,"PIXEL PURO");
         case KEY:return s.waitingKey==r.index?tr(s,"APERTE A TECLA DESEJADA - ESC CANCELA"):keyName(s.cfg.keys[r.index]);
         case BUTTON_THEME:{const char *v[]={"XBOX","PLAYSTATION","SWITCH","CRASH PS1","LUIGI"};return v[clampi(s.cfg.buttonTheme,0,4)];}
         case JOYSTICK:return s.cfg.joystick?"JOYSTICK":"D-PAD";
@@ -219,7 +229,7 @@ static std::string valueText(const State &s,const Row &r){
         case PAD_Y:return std::to_string(s.cfg.padY);
         case BUTTONS_X:return std::to_string(s.cfg.buttonsX);
         case BUTTONS_Y:return std::to_string(s.cfg.buttonsY);
-        case MENU_MUSIC:return s.cfg.menuMusic?tr(s,"LIGADO"):"MUTED";
+        case MENU_MUSIC:return tr(s,s.cfg.menuMusic?"LIGADO":"SILENCIADA");
         case MUSIC:return std::to_string(s.cfg.music)+"%";
         case SFX:return std::to_string(s.cfg.sfx)+"%";
         case LANGUAGE:{const char *v[]={"PORTUGUES","ENGLISH","ESPANOL"};return v[clampi(s.cfg.language,0,2)];}
@@ -260,8 +270,8 @@ static void drawCredits(Draw &d,State &s,float w,float h,float sc){
     d.txt("xevent38",tx,y+ch*.40f,27*sc,WHITE);
     d.txt(tr(s,"FEITO COM CHATGPT"),tx,y+ch*.61f,17*sc,YELLOW);
     d.txt(tr(s,"TOQUE NA FOTO PARA ABRIR O GITHUB"),tx,y+ch*.79f,11.5f*sc,WHITE);
-    d.txt("Sonic e Sonic Mania pertencem a SEGA.",w*.5f-145*sc,h*.78f,13*sc,WHITE);
-    d.txt("Menu e interface originais para este port Android.",w*.5f-170*sc,h*.82f,12*sc,WHITE);
+    d.txt(tr(s,"Sonic e Sonic Mania pertencem a SEGA."),w*.5f-145*sc,h*.78f,13*sc,WHITE);
+    d.txt(tr(s,"Menu e interface originais para este port Android."),w*.5f-170*sc,h*.82f,12*sc,WHITE);
     float bw=std::min(w*.34f,250*sc),bh=std::max(38*sc,h*.085f);
     button(d,tr(s,"VOLTAR"),(w-bw)*.5f,h*.855f,bw,bh,true,sc);
     hint(d,tr(s,"TOQUE NA FOTO PARA ABRIR O GITHUB").c_str(),w,h,sc);
