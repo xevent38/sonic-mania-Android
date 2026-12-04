@@ -27,6 +27,8 @@ public final class VirtualControlsView extends View {
     private int fpsValue=0;
     private int buttonTheme=0, controlSize=100, padOffsetX=0, padOffsetY=0, buttonsOffsetX=0, buttonsOffsetY=0, fpsColor=0;
     private boolean joystickMode=false;
+    private int joystickPointer=-1;
+    private float joystickThumbX=0.0f, joystickThumbY=0.0f;
     private final SharedPreferences.OnSharedPreferenceChangeListener fpsPreferenceListener=(shared,key)->{
         if("fpsVisible".equals(key)){
             fpsEnabled=shared.getBoolean("fpsVisible",true);
@@ -98,6 +100,21 @@ public final class VirtualControlsView extends View {
         fpsColor=clamp(fpsPrefs.getInt("fpsColor",0),0,4);
     }
     private float controlScale(){return controlSize/100.0f;}
+    private boolean isPadTouch(float x,float y){
+        float w=getWidth(),h=getHeight(),factor=controlScale();
+        if(w<=0||h<=0)return false;
+        float dx=x/w-(.14f+padOffsetX/100.0f),dy=y/h-(.715f+padOffsetY/100.0f);
+        float rx=.10f*factor,ry=.17f*factor;
+        return (dx*dx)/(rx*rx)+(dy*dy)/(ry*ry)<=1.0f;
+    }
+    private void updateJoystickThumb(float x,float y){
+        if(!joystickMode||getWidth()<=0||getHeight()<=0)return;
+        float cx=getWidth()*(.14f+padOffsetX/100.0f),cy=getHeight()*(.715f+padOffsetY/100.0f);
+        float radius=u()*.072f*controlScale()*1.05f;
+        joystickThumbX=Math.max(-1.0f,Math.min(1.0f,(x-cx)/Math.max(1.0f,radius)));
+        joystickThumbY=Math.max(-1.0f,Math.min(1.0f,(y-cy)/Math.max(1.0f,radius)));
+        postInvalidate();
+    }
     private int faceColor(int index){
         int[][] palettes={
             {0xfff5d86a,0xff6aa7ee,0xffdf7777,0xff79c98a},
@@ -168,7 +185,8 @@ public final class VirtualControlsView extends View {
             paint.setColor(0x77505050);c.drawCircle(dx,dy,r*2.25f,paint);
             paint.setColor(0xaaaabbd0);c.drawCircle(dx,dy,r*1.55f,paint);
             paint.setColor(0xddffffff);c.drawCircle(dx,dy,r*.70f,paint);
-            paint.setColor(0xff303b52);c.drawCircle(dx-r*.10f,dy-r*.10f,r*.43f,paint);
+            paint.setColor(0xff303b52);
+            c.drawCircle(dx+joystickThumbX*r*1.05f,dy+joystickThumbY*r*1.05f,r*.43f,paint);
         }else{
             paint.setColor(0x77505050);c.drawCircle(dx,dy,r*2.15f,paint);
             paint.setColor(0xbbffffff);c.drawRoundRect(dx-r*.40f,dy-r*1.9f,dx+r*.40f,dy+r*1.9f,r*.16f,r*.16f,paint);
@@ -247,12 +265,17 @@ public final class VirtualControlsView extends View {
                 modsHandler.postDelayed(releaseEscape,120);
                 return true;
             }
-            int id=e.getPointerId(index);setPointerKey(id,hit(tx,ty));return true;
+            int id=e.getPointerId(index);
+            refreshControlSettings();
+            int key=hit(tx,ty);
+            if(joystickMode&&isPadTouch(tx,ty)){joystickPointer=id;updateJoystickThumb(tx,ty);}
+            setPointerKey(id,key);return true;
         }
         if(action==MotionEvent.ACTION_MOVE){
             for(int i=0;i<e.getPointerCount();i++){
                 int pointer=e.getPointerId(i);
                 if(pointer==modsPointer)continue;
+                if(pointer==joystickPointer)updateJoystickThumb(e.getX(i),e.getY(i));
                 setPointerKey(pointer,hit(e.getX(i),e.getY(i)));
             }
             return true;
@@ -261,11 +284,13 @@ public final class VirtualControlsView extends View {
             int id=e.getPointerId(index);
             if(id==modsPointer){modsHandler.removeCallbacks(releaseEscape);RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
             else setPointerKey(id,0);
+            if(id==joystickPointer){joystickPointer=-1;joystickThumbX=0;joystickThumbY=0;postInvalidate();}
             return true;
         }
         if(action==MotionEvent.ACTION_CANCEL){
             for(Integer id:new HashMap<>(pointerKeys).keySet())setPointerKey(id,0);
             if(modsPointer!=-1){modsHandler.removeCallbacks(releaseEscape);RSDK.nativeOnVirtualKey(0x1B,false);modsPointer=-1;}
+            joystickPointer=-1;joystickThumbX=0;joystickThumbY=0;postInvalidate();
             return true;
         }
         return true;
