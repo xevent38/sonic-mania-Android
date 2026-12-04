@@ -269,7 +269,7 @@ public final class VirtualControlsView extends View {
             int id=e.getPointerId(index);
             refreshControlSettings();
             int key=hit(tx,ty);
-            if(joystickMode&&isPadTouch(tx,ty)){joystickPointer=id;updateJoystickThumb(tx,ty);}
+            if(joystickMode&&joystickPointer==-1&&isPadTouch(tx,ty)){joystickPointer=id;updateJoystickThumb(tx,ty);}
             setPointerKey(id,key);return true;
         }
         if(action==MotionEvent.ACTION_MOVE){
