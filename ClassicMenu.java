@@ -45,7 +45,10 @@ public final class ClassicMenu extends View {
     private static native String nativeSettings(long handle);
     private static native boolean nativeGetFPSVisible(long handle);
     private static native void nativeSetSettings(long handle, boolean fps, int cap, int scale,
-            boolean crt, int pixel, boolean smooth, int music, int sfx, int[] keys);
+            boolean crt, int pixel, boolean smooth, int music, int sfx, int[] keys,
+            int language, int buttonTheme, int controlSize, int padX, int padY,
+            int buttonsX, int buttonsY, boolean joystick, int fpsColor,
+            boolean menuMusic, int textSize);
     private static native void nativeSetAvatar(long handle, Bitmap bitmap);
 
     private final Activity activity;
@@ -110,14 +113,18 @@ public final class ClassicMenu extends View {
         int[] keys=new int[7];
         for(int i=0;i<7;i++)keys[i]=prefs.getInt("key_"+i,DEFAULT_KEYS[i]);
         int storedRate=prefs.getInt("fpsLimit",0);
-        int supportedRate=normalizeRefreshPreference(storedRate);
+        int supportedRate=storedRate==30?30:normalizeRefreshPreference(storedRate);
         if(storedRate>0 && storedRate!=supportedRate)
             prefs.edit().putInt("fpsLimit",supportedRate).commit();
         int renderScale=normalizeRenderScale(prefs.getInt("renderScale",100));
         nativeSetSettings(nativeHandle,prefs.getBoolean("fpsVisible",true),
                 supportedRate,renderScale,prefs.getBoolean("crt",true),
                 prefs.getInt("pixelSize",48),prefs.getBoolean("smooth",true),
-                prefs.getInt("music",70),prefs.getInt("sfx",80),keys);
+                prefs.getInt("music",70),prefs.getInt("sfx",80),keys,
+                prefs.getInt("language",0),prefs.getInt("buttonTheme",0),prefs.getInt("controlSize",100),
+                prefs.getInt("padX",0),prefs.getInt("padY",0),prefs.getInt("buttonsX",0),prefs.getInt("buttonsY",0),
+                prefs.getBoolean("joystick",false),prefs.getInt("fpsColor",0),
+                prefs.getBoolean("menuMusicEnabled",true),prefs.getInt("textSize",100));
     }
 
     private void saveSettings() {
@@ -135,9 +142,16 @@ public final class ClassicMenu extends View {
             e.putInt("pixelSize",j.optInt("px",48));
             e.putBoolean("smooth",j.optBoolean("smooth",true));
             e.putInt("music",j.optInt("music",70));e.putInt("sfx",j.optInt("sfx",80));
+            e.putInt("language",j.optInt("language",0));
+            e.putInt("buttonTheme",j.optInt("buttonTheme",0));e.putInt("controlSize",j.optInt("controlSize",100));
+            e.putInt("padX",j.optInt("padX",0));e.putInt("padY",j.optInt("padY",0));
+            e.putInt("buttonsX",j.optInt("buttonsX",0));e.putInt("buttonsY",j.optInt("buttonsY",0));
+            e.putBoolean("joystick",j.optBoolean("joystick",false));e.putInt("fpsColor",j.optInt("fpsColor",0));
+            e.putBoolean("menuMusicEnabled",j.optBoolean("menuMusic",true));e.putInt("textSize",j.optInt("textSize",100));
             JSONArray a=j.optJSONArray("keys");
             if(a!=null)for(int i=0;i<Math.min(7,a.length());i++)e.putInt("key_"+i,a.optInt(i,DEFAULT_KEYS[i]));
             e.commit();
+            applyMenuMusicVolume();
         } catch(JSONException|RuntimeException ignored) {
             // FPS visibility was already committed above and remains reliable.
         }
@@ -150,6 +164,13 @@ public final class ClassicMenu extends View {
         return visible;
     }
 
+
+    private void applyMenuMusicVolume() {
+        if(menuMusicPlayer==null)return;
+        boolean enabled=prefs.getBoolean("menuMusicEnabled",true);
+        float volume=enabled?Math.max(0,Math.min(100,prefs.getInt("music",70)))/100.0f:0.0f;
+        try{menuMusicPlayer.setVolume(volume,volume);}catch(IllegalStateException ignored){}
+    }
 
     private void initializeMenuAudio() {
         AudioAttributes sfxAttributes=new AudioAttributes.Builder()
@@ -181,7 +202,8 @@ public final class ClassicMenu extends View {
             try(AssetFileDescriptor music=activity.getAssets().openFd("classicmania/menu_background.mp3")){
                 player.setDataSource(music.getFileDescriptor(),music.getStartOffset(),music.getLength());
             }
-            float volume=Math.max(0,Math.min(100,prefs.getInt("music",70)))/100.0f;
+            boolean enabled=prefs.getBoolean("menuMusicEnabled",true);
+            float volume=enabled?Math.max(0,Math.min(100,prefs.getInt("music",70)))/100.0f:0.0f;
             player.setVolume(volume,volume);
             player.setLooping(true);
             player.setOnPreparedListener(mp->{
