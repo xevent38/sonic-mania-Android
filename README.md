@@ -4,8 +4,8 @@ Port Android baseado na decompilação comunitária de Sonic Mania e no motor na
 
 ## Áudio do menu
 
-- O arquivo `assets/audio/menu_click.mp3` é tocado a cada toque ou comando de navegação/seleção.
-- O arquivo `assets/audio/menu_background.mp3` toca em loop somente no menu e para ao iniciar a partida.
+- `assets/audio/som_botao_menu_limpo.mp3` é empacotado como `menu_click.mp3` e toca nos toques/seleções.
+- `assets/audio/musica_eletronica_limpa.mp3` é empacotado como `menu_background.mp3`, toca em loop somente no menu e pode ser silenciado nas opções antes de iniciar a partida.
 - Os volumes usam as opções Música e Efeitos já existentes.
 - Os dois MP3s precisam estar nessa pasta para entrarem no APK.
 
@@ -15,7 +15,8 @@ O menu é implementado integralmente em C++ no arquivo `ClassicMenuNative.cpp`: 
 
 - O menu C++ recria o visual azul/amarelo/vermelho, faixas inclinadas, fundo animado, seleção destacada e efeito CRT opcional.
 - Telas C++: Jogar, Opções e Créditos. Jogar chama o seletor real de pasta e inicia o RSDK; não existe barra de carregamento falsa.
-- Opções: FPS, limite de quadros, CRT, tamanho do pixel, suavização, remapeamento de sete teclas e volumes de música/efeitos. As preferências ficam salvas no Android.
+- Opções em quatro abas: vídeo, controles, áudio e interface. O menu oferece contador e cor do FPS, limites de 30/60/90/120/144/165/240 FPS ou automático, escala gráfica, CRT/suavização, temas Xbox/PlayStation/Switch/Crash PS1/Luigi, modo D-pad/joystick, tamanho e posição dos grupos de controles, idioma PT/EN/ES, tamanho do texto, silêncio da música do menu e volumes de música/efeitos.
+- A posição do D-pad e do grupo de botões é ajustável separadamente pelos eixos X/Y; os valores e o tamanho são persistidos nas preferências Android. O botão Voltar fica fixo na parte inferior da tela de opções.
 - Navegação por toque, setas, Enter e Esc. A tela de créditos mostra a foto pública do GitHub e abre o perfil ao tocar nela.
 - O botão Jogar abre o seletor de pastas do Android na primeira vez. Selecione a pasta principal do Sonic Mania, onde fica `Data.rsdk`.
 - O app salva a pasta e a permissão de acesso do Android; não precisa escolher novamente a cada abertura. Só será solicitado de novo se a permissão for removida ou a pasta mudar.
@@ -34,7 +35,7 @@ O menu pré-jogo guarda as opções no armazenamento privado do app. A Activity 
 
 ## Opções ligadas ao motor
 
-- Limite de FPS: ajusta o pacing do loop RSDK e o intervalo Swappy (30, 60, 120 ou livre).
+- Limite de FPS: ajusta o intervalo do loop Android RSDK e o pacing Swappy, limitado pela taxa de atualização que o dispositivo realmente disponibiliza. Os limites disponíveis são 30, 60, 90, 120, 144, 165, 240 e automático; escolher 120 não cria um painel de 120 Hz nem garante que o aparelho consiga sustentar essa taxa.
 - Escala gráfica: ajusta o buffer Android de 0,5x a 2,0x; o sistema o compõe no tamanho físico da tela. A resolução lógica interna do Sonic Mania permanece original.
 - CRT/suavização: seleciona shaders nativos RSDK no renderizador.
 - Música e efeitos: escalas separadas no mixer nativo.
