@@ -90,7 +90,7 @@ public final class VirtualControlsView extends View {
     }
     private int clamp(int value,int min,int max){return Math.max(min,Math.min(max,value));}
     private void refreshControlSettings(){
-        buttonTheme=clamp(fpsPrefs.getInt("buttonTheme",0),0,4);
+        buttonTheme=clamp(fpsPrefs.getInt("buttonTheme",0),0,5);
         controlSize=clamp(fpsPrefs.getInt("controlSize",100),70,140);
         padOffsetX=clamp(fpsPrefs.getInt("padX",0),-12,12);
         padOffsetY=clamp(fpsPrefs.getInt("padY",0),-12,12);
@@ -121,7 +121,8 @@ public final class VirtualControlsView extends View {
             {0xff37a85b,0xffe5a3d7,0xffdd4b4b,0xff469ae0},
             {0xff55a9e9,0xffe8c94d,0xffe15b52,0xff6fca8c},
             {0xffff8b32,0xff38b3e6,0xffe84b45,0xff9eca3c},
-            {0xff43b85b,0xfff3f3f3,0xffee4e46,0xff3988d3}
+            {0xff43b85b,0xfff3f3f3,0xffee4e46,0xff3988d3},
+            {0xffe52521,0xff2b5ea7,0xffffd21f,0xff2ead33}
         };
         return palettes[buttonTheme][clamp(index,0,3)];
     }
@@ -133,7 +134,7 @@ public final class VirtualControlsView extends View {
         if(buttonTheme==1||buttonTheme==3){
             String[] labels={"△","□","○","×"};return labels[index];
         }
-        if(buttonTheme==2){String[] labels={"X","Y","A","B"};return labels[index];}
+        if(buttonTheme==2||buttonTheme==5){String[] labels={"X","Y","A","B"};return labels[index];}
         String[] labels={"Y","X","B","A"};return labels[index];
     }
     private float u(){return Math.min(getWidth(),getHeight());}

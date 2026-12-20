@@ -15,8 +15,9 @@ O menu é implementado integralmente em C++ no arquivo `ClassicMenuNative.cpp`: 
 
 - O menu C++ recria o visual azul/amarelo/vermelho, faixas inclinadas, fundo animado, seleção destacada e efeito CRT opcional.
 - Telas C++: Jogar, Opções e Créditos. Jogar chama o seletor real de pasta e inicia o RSDK; não existe barra de carregamento falsa.
-- Opções em quatro abas: vídeo, controles, áudio e interface. O menu oferece contador e cor do FPS, frequências de tela 60/90/120/144/165/240 Hz ou automático, escala gráfica, CRT/suavização, temas Xbox/PlayStation/Switch/Crash PS1/Luigi, modo D-pad/joystick, tamanho e posição dos grupos de controles, idioma PT/EN/ES, tamanho do texto, silêncio da música do menu e volumes de música/efeitos.
+- Opções em quatro abas: vídeo, controles, áudio e interface. O menu oferece contador e cor do FPS, frequências de tela 60/90/120/144/165/240 Hz ou automático, escala gráfica, CRT/suavização, temas Xbox/PlayStation/Switch/Crash PS1/Luigi/Mario, modo D-pad/joystick, tamanho e posição dos grupos de controles, idioma PT/EN/ES, tamanho do texto, silêncio da música do menu e volumes de música/efeitos.
 - A posição do D-pad e do grupo de botões é ajustável separadamente pelos eixos X/Y; os valores e o tamanho são persistidos nas preferências Android. O botão Voltar fica fixo na parte inferior da tela de opções.
+- O tema escolhido (Crash PS1, Luigi ou Mario) muda o menu inteiro — fundo, faixas, botões e decoração desenhada no próprio menu — além das cores dos botões de toque na partida. A escolha fica salva junto com as outras opções e volta igual ao reabrir o app.
 - Navegação por toque, setas, Enter e Esc. A tela de créditos mostra a foto pública do GitHub e abre o perfil ao tocar nela.
 - O botão Jogar abre o seletor de pastas do Android na primeira vez. Selecione a pasta principal do Sonic Mania, onde fica `Data.rsdk`.
 - O app salva a pasta e a permissão de acesso do Android; não precisa escolher novamente a cada abertura. Só será solicitado de novo se a permissão for removida ou a pasta mudar.

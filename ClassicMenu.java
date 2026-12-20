@@ -362,7 +362,9 @@ public final class ClassicMenu extends View {
         stopMenuMusic();
         audioHandler.removeCallbacks(releaseAudioRunnable);
         audioHandler.postDelayed(releaseAudioRunnable,650);
-        if(!destroyed){destroyed=true;nativeDestroy(nativeHandle);}
+        // Safety net: persist the final option state before the native menu
+        // goes away, even if the last change did not come through touch/keys.
+        if(!destroyed){saveSettings();destroyed=true;nativeDestroy(nativeHandle);}
         super.onDetachedFromWindow();
     }
 }
